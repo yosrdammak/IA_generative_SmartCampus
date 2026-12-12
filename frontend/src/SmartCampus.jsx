@@ -6,9 +6,10 @@ import Sidebar from './components/Sidebar'
 import './components/components.css'
 import AdminShell from './components/admin/AdminShell'
 import './components/rag.css'
+import Equivalence from './components/candidat/Equivalence'
 
 const CURRENT_YEAR = new Date().getFullYear()
-const nav = [{ id: 'dashboard', label: 'Vue d’ensemble', icon: 'home' }, { id: 'profile', label: 'Mon profil', icon: 'profile' }, { id: 'programs', label: 'Programmes', icon: 'grid' }, { id: 'orientation', label: 'Mon orientation', icon: 'spark' }, { id: 'application', label: 'Ma candidature', icon: 'check' }, { id: 'assistant', label: 'Assistant IA', icon: 'chat' }]
+const nav = [{ id: 'dashboard', label: 'Vue d’ensemble', icon: 'home' }, { id: 'profile', label: 'Mon profil', icon: 'profile' }, { id: 'programs', label: 'Programmes', icon: 'grid' }, { id: 'orientation', label: 'Mon orientation', icon: 'spark' }, { id: 'application', label: 'Ma candidature', icon: 'check' }, { id: 'equivalence', label: 'Équivalences', icon: 'file' }, { id: 'assistant', label: 'Assistant IA', icon: 'chat' }]
 function Brand() { return <div className="brand"><img src="/smartCampus logo.png" alt="SmartCampus AI" /><span>smart<span>campus</span><small>AI</small></span></div> }
 function Icon({ name, size = 19 }) { const paths = { home: <path d="m3 9 6-5 6 5v6H4V9m3 6v-4h4v4" />, grid: <><rect x="3" y="3" width="5" height="5" rx="1" /><rect x="10" y="3" width="5" height="5" rx="1" /><rect x="3" y="10" width="5" height="5" rx="1" /><rect x="10" y="10" width="5" height="5" rx="1" /></>, spark: <path d="m9 2 1.2 4.8L15 8l-4.8 1.2L9 14l-1.2-4.8L3 8l4.8-1.2L9 2Z" />, check: <path d="m3 9 4 4 7-8" />, chat: <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h7A2.5 2.5 0 0 1 15 4.5v4a2.5 2.5 0 0 1-2.5 2.5H8l-4 3v-3.5A2.5 2.5 0 0 1 3 9V4.5Z" />, profile: <><circle cx="9" cy="6" r="2.5" /><path d="M4 15a5 5 0 0 1 10 0" /></>, bell: <path d="M4 11h10l-1.2-1.7V6a3.8 3.8 0 0 0-7.6 0v3.3L4 11Zm4.2 2a1.1 1.1 0 0 0 1.6 0" />, sun: <><circle cx="9" cy="9" r="3" /><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.3 3.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4M4.7 13.3l-1.4 1.4" /></>, moon: <path d="M14.5 11.8A6 6 0 0 1 6.2 3.5 6.5 6.5 0 1 0 14.5 11.8Z" /> }; return <svg className="ui-icon" width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg> }
 function Theme({ theme, onClick }) { return <button className="icon-button" onClick={onClick} aria-label="Changer de thème"><Icon name={theme === 'light' ? 'moon' : 'sun'} /></button> }
@@ -25,9 +26,9 @@ export default function SmartCampus() {
 
   const navigate = (url) => { window.history.pushState({}, '', url); setPath(url) }
 
-  const initialView = route.includes('/assistant') ? 'assistant' : route.includes('/orientation') ? 'orientation' : route.includes('/dossier') ? 'application' : route.includes('/programmes') ? 'programs' : route.includes('/profil') ? 'profile' : 'dashboard'
+  const initialView = route.includes('/assistant') ? 'assistant' : route.includes('/orientation') ? 'orientation' : route.includes('/dossier') ? 'application' : route.includes('/equivalences') ? 'equivalence' : route.includes('/programmes') ? 'programs' : route.includes('/profil') ? 'profile' : 'dashboard'
   const [user, setUser] = useState(storedUser()); const [view, setViewState] = useState(initialView); const [theme, setTheme] = useState(() => localStorage.getItem('smartcampus_theme') || 'light'); const [auth, setAuth] = useState(route === '/auth/signup' ? 'signup' : route === '/auth' ? 'login' : null)
-  const setView = nextView => { const paths = { dashboard: '/candidat', programs: '/candidat/programmes', orientation: '/candidat/orientation', application: '/candidat/dossier', assistant: '/candidat/assistant', profile: '/candidat/profil' }; navigate(paths[nextView] || '/candidat'); setViewState(nextView) }
+  const setView = nextView => { const paths = { dashboard: '/candidat', programs: '/candidat/programmes', orientation: '/candidat/orientation', application: '/candidat/dossier', equivalence: '/candidat/equivalences', assistant: '/candidat/assistant', profile: '/candidat/profil' }; navigate(paths[nextView] || '/candidat'); setViewState(nextView) }
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('smartcampus_theme', theme) }, [theme])
   const toggle = () => setTheme(theme === 'light' ? 'dark' : 'light')
   const login = session => {
@@ -195,6 +196,8 @@ function Candidate({ user, view, setView, theme, toggle, logout }) {
             <Orientation data={data} setView={setView} />
           ) : view === 'application' ? (
             <Application data={data} setData={setData} />
+          ) : view === 'equivalence' ? (
+            <Equivalence />
           ) : view === 'profile' ? (
             <Profile user={user} />
           ) : (

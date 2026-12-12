@@ -1,7 +1,7 @@
 """Opt-in, idempotent demonstration data; never reset existing passwords."""
 
 import os
-from .models import User, Program, Profile
+from .models import User, Program, Profile, CurriculumSubject
 from .security import hash_password
 
 DEMO_PROGRAMS = [
@@ -83,6 +83,56 @@ DEMO_PROGRAMS = [
 ]
 
 
+# Référentiels de démonstration pour la pré-analyse d'équivalence (SA-69).
+# Exemples pédagogiques : à remplacer par les maquettes officielles validées.
+# (nom, semestre, crédits, heures, mots-clés)
+DEMO_CURRICULUM = {
+    "[Démo] Génie logiciel et IA": [
+        ("Algorithmique et structures de données", 1, 6, 63, ["algorithmique", "structures de données", "tri", "complexité", "récursivité"]),
+        ("Analyse", 1, 5, 42, ["suites", "séries", "intégrales", "dérivées"]),
+        ("Algèbre linéaire", 1, 4, 42, ["matrices", "espaces vectoriels", "déterminant"]),
+        ("Architecture des ordinateurs", 1, 4, 42, ["processeur", "mémoire", "logique", "assembleur"]),
+        ("Anglais", 1, 2, 21, []),
+        ("Programmation orientée objet", 2, 5, 42, ["classe", "objet", "héritage", "polymorphisme", "java"]),
+        ("Probabilités et statistiques", 2, 4, 42, ["probabilités", "variables aléatoires", "statistique"]),
+        ("Systèmes d'exploitation", 2, 4, 42, ["processus", "linux", "ordonnancement", "fichiers"]),
+        ("Bases de données", 3, 5, 42, ["sql", "modèle relationnel", "normalisation"]),
+        ("Réseaux informatiques", 3, 4, 42, ["tcp", "ip", "routage", "protocoles"]),
+        ("Développement web", 4, 4, 42, ["html", "javascript", "http", "frontend"]),
+        ("Intelligence artificielle", 4, 5, 42, ["apprentissage", "réseaux de neurones", "recherche"]),
+    ],
+    "[Démo] Licence en management": [
+        ("Principes de management", 1, 5, 42, ["organisation", "planification", "leadership"]),
+        ("Comptabilité générale", 1, 5, 42, ["bilan", "compte de résultat", "écritures"]),
+        ("Microéconomie", 1, 4, 42, ["offre", "demande", "marché", "consommateur"]),
+        ("Mathématiques appliquées à la gestion", 1, 4, 42, ["fonctions", "optimisation", "matrices"]),
+        ("Anglais des affaires", 2, 2, 21, ["business english"]),
+        ("Marketing fondamental", 2, 4, 42, ["mix marketing", "segmentation", "consommateur"]),
+        ("Macroéconomie", 2, 4, 42, ["croissance", "inflation", "chômage"]),
+        ("Statistiques", 2, 4, 42, ["probabilités", "échantillonnage", "régression"]),
+    ],
+}
+
+
+def seed_demo_curriculum(db):
+    """Ajoute les référentiels de démonstration aux formations qui n'en ont pas encore."""
+    for program_name, subjects in DEMO_CURRICULUM.items():
+        program = db.query(Program).filter_by(name=program_name).first()
+        if program is None:
+            continue
+        if db.query(CurriculumSubject).filter_by(program_id=program.id).first():
+            continue
+        for name, semester, credits, hours, keywords in subjects:
+            db.add(CurriculumSubject(
+                program_id=program.id,
+                name=name,
+                semester=semester,
+                credits=credits,
+                hours=hours,
+                keywords=keywords,
+            ))
+
+
 def seed_demo(db):
     for data in DEMO_PROGRAMS:
         program = (
@@ -120,4 +170,6 @@ def seed_demo(db):
             db.add(user)
             db.flush()
             db.add(Profile(user_id=user.id))
+    db.flush()
+    seed_demo_curriculum(db)
     db.commit()

@@ -186,3 +186,114 @@ class RagDocument(Base):
     updated_at = Column(DateTime(timezone=True), default=now, onupdate=now)
 
 
+
+
+# ---------------------------------------------------------------------------
+# Équivalences académiques (SA-68 → SA-72)
+# ---------------------------------------------------------------------------
+
+class CurriculumSubject(Base):
+    """Matière du référentiel officiel d'une formation (base de comparaison SA-71)."""
+
+    __tablename__ = "curriculum_subjects"
+    id = Column(Integer, primary_key=True)
+    program_id = Column(
+        Integer, ForeignKey("programs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    code = Column(String(30), default="")
+    name = Column(String(200), nullable=False)
+    semester = Column(Integer, nullable=False, default=1)  # 1 = S1, 2 = S2, ...
+    credits = Column(Float, nullable=True)  # Crédits ECTS
+    hours = Column(Float, nullable=True)  # Volume horaire total
+    # Mots-clés du contenu (ex. ["algorithmique", "complexite", "tri"])
+    keywords = Column(JSON, default=list)
+    description = Column(Text, default="")
+    created_at = Column(DateTime(timezone=True), default=now)
+
+
+class EquivalenceRequest(Base):
+    """Dossier de demande d'équivalence déposé par un candidat (SA-70)."""
+
+    __tablename__ = "equivalence_requests"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    program_id = Column(Integer, ForeignKey("programs.id"), nullable=False)
+    origin_institution = Column(String(200), nullable=False)
+    origin_program = Column(String(200), nullable=False)
+    origin_country = Column(String(80), default="Tunisie")
+    origin_level = Column(String(80), default="")  # Niveau validé (ex. "L2 validée")
+    requested_level = Column(String(80), default="")  # Niveau visé (ex. "2e année")
+    motivation = Column(Text, default="")
+    consent = Column(Boolean, default=False, nullable=False)
+    # brouillon → soumis → en_revue → decide
+    status = Column(String(20), default="brouillon", nullable=False)
+    # Résumé de la dernière pré-analyse automatique (SA-71), indicatif uniquement
+    analysis_summary = Column(JSON, nullable=True)
+    analyzed_at = Column(DateTime(timezone=True), nullable=True)
+    # Relevé de notes justificatif (PDF)
+    transcript_filename = Column(String(255), nullable=True)
+    transcript_content = Column(LargeBinary, nullable=True)
+    # Décision humaine (SA-72) : favorable | favorable_partiel | defavorable
+    decision = Column(String(20), nullable=True)
+    decision_comment = Column(Text, default="")
+    admitted_level = Column(String(80), default="")
+    decided_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    decided_at = Column(DateTime(timezone=True), nullable=True)
+    submitted_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=now)
+    updated_at = Column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class EquivalenceSubject(Base):
+    """Matière suivie par le candidat dans son établissement d'origine."""
+
+    __tablename__ = "equivalence_subjects"
+    id = Column(Integer, primary_key=True)
+    request_id = Column(
+        Integer,
+        ForeignKey("equivalence_requests.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    position = Column(Integer, default=0, nullable=False)
+    code = Column(String(30), default="")
+    name = Column(String(200), nullable=False)
+    year_label = Column(String(40), default="")  # ex. "L1 - S2"
+    credits = Column(Float, nullable=True)
+    hours = Column(Float, nullable=True)
+    grade = Column(Float, nullable=True)  # Note sur 20
+    description = Column(Text, default="")  # Contenu / programme de la matière
+
+
+class EquivalenceMatch(Base):
+    """Résultat de comparaison pour une matière du référentiel (SA-71) + revue humaine (SA-72)."""
+
+    __tablename__ = "equivalence_matches"
+    id = Column(Integer, primary_key=True)
+    request_id = Column(
+        Integer,
+        ForeignKey("equivalence_requests.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    curriculum_subject_id = Column(
+        Integer, ForeignKey("curriculum_subjects.id", ondelete="SET NULL"), nullable=True
+    )
+    # Copie figée de la matière cible, pour que le rapport reste lisible
+    # même si le référentiel est modifié ensuite.
+    target_name = Column(String(200), nullable=False)
+    target_code = Column(String(30), default="")
+    target_semester = Column(Integer, default=1)
+    target_credits = Column(Float, nullable=True)
+    target_hours = Column(Float, nullable=True)
+    source_subject_ids = Column(JSON, default=list)
+    similarity = Column(Float, default=0.0)  # Similarité du contenu (0..1)
+    coverage = Column(Float, nullable=True)  # Couverture du volume (0..1), None si inconnue
+    grade = Column(Float, nullable=True)  # Note retenue (moyenne pondérée)
+    score = Column(Float, default=0.0)  # Score global (0..1)
+    # equivalent | partiel | non_equivalent
+    auto_status = Column(String(20), nullable=False)
+    reasons = Column(JSON, default=list)
+    # Décision de l'évaluateur (None = reprend auto_status)
+    final_status = Column(String(20), nullable=True)
+    reviewer_comment = Column(Text, default="")

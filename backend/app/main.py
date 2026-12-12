@@ -55,6 +55,7 @@ from .models import (
 )
 from .security import hash_password, verify_password, token, current_user, staff
 from .orientation import consult_published_programs, answer_orientation_request
+from .equivalence_api import router as equivalence_router
 
 
 @asynccontextmanager
@@ -74,9 +75,12 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+app.include_router(equivalence_router)  # SA-69 : équivalences académiques
 
 
 @app.exception_handler(RequestValidationError)

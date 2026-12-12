@@ -138,6 +138,64 @@ export const api = {
   rebuildFiliereIndex: (slug) => request(`/api/admin/filieres/${slug}/rebuild`, { method: 'POST' }),
   adminPrograms: () => request('/api/admin/programs'),
   adminDashboard: () => request('/api/dashboard'),
+
+  // --- SA-69 : équivalences académiques ---
+  equivalencePrograms: () => request('/api/equivalences/programs'),
+  equivalences: () => request('/api/equivalences'),
+  equivalence: (id) => request(`/api/equivalences/${id}`),
+  createEquivalence: (payload) => request('/api/equivalences', { method: 'POST', body: JSON.stringify(payload) }),
+  updateEquivalence: (id, payload) => request(`/api/equivalences/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  analyzeEquivalence: (id) => request(`/api/equivalences/${id}/analyze`, { method: 'POST' }),
+  submitEquivalence: (id) => request(`/api/equivalences/${id}/submit`, { method: 'POST' }),
+  uploadEquivalenceTranscript: (id, file) => uploadFile(`/api/equivalences/${id}/transcript`, file),
+  downloadEquivalenceReport: (id) => downloadFile(`/api/equivalences/${id}/report`, `equivalence-${id}.pdf`),
+  downloadEquivalenceTranscript: (id, filename) => downloadFile(`/api/equivalences/${id}/transcript`, filename),
+  adminEquivalences: (status) => request(`/api/admin/equivalences${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+  adminEquivalence: (id) => request(`/api/admin/equivalences/${id}`),
+  reviewEquivalenceMatch: (id, matchId, payload) => request(`/api/admin/equivalences/${id}/matches/${matchId}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  reanalyzeEquivalence: (id) => request(`/api/admin/equivalences/${id}/reanalyze`, { method: 'POST' }),
+  decideEquivalence: (id, payload) => request(`/api/admin/equivalences/${id}/decision`, { method: 'POST', body: JSON.stringify(payload) }),
+  downloadAdminEquivalenceReport: (id) => downloadFile(`/api/admin/equivalences/${id}/report`, `equivalence-${id}.pdf`),
+  downloadAdminEquivalenceTranscript: (id, filename) => downloadFile(`/api/admin/equivalences/${id}/transcript`, filename),
+  curriculum: (programId) => request(`/api/admin/programs/${programId}/curriculum`),
+  createCurriculumSubject: (programId, payload) => request(`/api/admin/programs/${programId}/curriculum`, { method: 'POST', body: JSON.stringify(payload) }),
+  updateCurriculumSubject: (id, payload) => request(`/api/admin/curriculum/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteCurriculumSubject: (id) => fetch(`${API_URL}/api/admin/curriculum/${id}`, { method: 'DELETE', headers: authHeaders() }).then(async response => {
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}))
+      throw new Error(typeof body.detail === 'string' ? body.detail : 'Suppression impossible.')
+    }
+  }),
+}
+
+function authHeaders() {
+  const token = localStorage.getItem('smartcampus_token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+async function uploadFile(path, file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const response = await fetch(`${API_URL}${path}`, { method: 'POST', headers: authHeaders(), body: formData })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : "Erreur lors de l'envoi du fichier.")
+  return body
+}
+
+async function downloadFile(path, filename) {
+  const response = await fetch(`${API_URL}${path}`, { headers: authHeaders() })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error(typeof body.detail === 'string' ? body.detail : 'Téléchargement impossible.')
+  }
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename || 'document.pdf'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
 
 export function saveSession(session) {

@@ -6,6 +6,7 @@ import AdminDashboard from './views/AdminDashboard'
 import AdminFilieres from './views/AdminFilieres'
 import AdminDocuments from './views/AdminDocuments'
 import AdminRagStatus from './views/AdminRagStatus'
+import AdminEquivalences from './views/AdminEquivalences'
 import CandidateTable from './CandidateTable'
 import { api } from '../../api'
 import './admin.css'
@@ -16,6 +17,7 @@ const ADMIN_NAV = [
   { id: 'documents',    label: 'Documents RAG',        icon: 'file'   },
   { id: 'rag',          label: 'Statut RAG & Éval.',   icon: 'spark'  },
   { id: 'candidatures', label: 'Candidatures',          icon: 'check'  },
+  { id: 'equivalences', label: 'Équivalences',          icon: 'file'   },
 ]
 
 const VIEW_TITLES = {
@@ -24,6 +26,7 @@ const VIEW_TITLES = {
   documents:    'Documents RAG',
   rag:          'Statut RAG & Évaluation',
   candidatures: 'Candidatures',
+  equivalences: 'Équivalences académiques',
 }
 
 function AdminCandidatures({ addToast }) {
@@ -74,6 +77,7 @@ export default function AdminShell({ user, theme, toggle, logout }) {
       case 'documents':    return <AdminDocuments addToast={addToast} />
       case 'rag':          return <AdminRagStatus addToast={addToast} />
       case 'candidatures': return <AdminCandidatures addToast={addToast} />
+      case 'equivalences': return <AdminEquivalences addToast={addToast} />
       default:             return <AdminDashboard addToast={addToast} />
     }
   }
