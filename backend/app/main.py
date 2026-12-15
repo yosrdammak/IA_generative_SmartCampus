@@ -780,9 +780,14 @@ def rag_document_file(document_id: str):
 
 
 def _candidate_profile_summary(profile: Profile) -> Optional[str]:
+    subject_grades = ", ".join(
+        f"{SUBJECTS.get(subject, subject)} : {grade}/20"
+        for subject, grade in sorted((profile.subject_grades or {}).items())
+    )
     fields = (
         ("Section du bac", BAC_SECTIONS.get(profile.bac_section, profile.bac_section)),
         ("Moyenne du bac", f"{profile.bac_average}/20" if profile.bac_average is not None else None),
+        ("Notes par matière", subject_grades),
         ("Centres d’intérêt", profile.interests),
         ("Objectif professionnel", profile.goals),
         ("Budget annuel max", f"{profile.max_budget} DT" if profile.max_budget is not None else None),

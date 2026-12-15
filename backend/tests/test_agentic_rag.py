@@ -262,6 +262,16 @@ def test_after_grade_generates_from_last_retrieval_if_passages_exist():
     state = {"sufficient": False, "attempts": 3, "docs": [FakeDocument("x", {})]}
     assert AgenticRAG._after_grade(state) == "generate"
 
+    personalized = {
+        "sufficient": False,
+        "attempts": 3,
+        "docs": [],
+        "personalized": True,
+        "compatible_programs": [{"name": "Génie logiciel", "eligible": True}],
+    }
+    assert AgenticRAG._after_grade(personalized) == "generate"
+    assert AgenticRAG._after_grade(personalized | {"personalized": False}) == "fallback"
+
 
 def test_parse_json_accepts_embedded_json_and_uses_fallback_for_invalid_output():
     assert _parse_json('résultat: {"dept": "tic"}', {}) == {"dept": "tic"}
@@ -334,3 +344,5 @@ def test_factual_follow_up_is_rewritten_before_routing_without_profile_in_prompt
     agent._generate(state | {"personalized": True})
     assert "Budget privé de test" in prompts[3]
     assert "Formation privée de test" in prompts[3]
+    assert "Points forts" in prompts[3]
+    assert "ne te replie pas" in prompts[3]

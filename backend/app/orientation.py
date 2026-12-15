@@ -71,6 +71,8 @@ class ProgramCompatibility(TypedDict):
     dept_key: str | None
     score: int
     matching_keywords: list[str]
+    strengths: list[str]
+    weaknesses: list[str]
     annual_tuition: float | None
     duration_years: int | None
     city: str | None
@@ -91,6 +93,8 @@ def rag_program_matches(result: dict) -> list[ProgramCompatibility]:
             "dept_key": program.rag_dept,
             "score": match["score"],
             "matching_keywords": match["matching_keywords"][:3],
+            "strengths": match["strengths"],
+            "weaknesses": match["weaknesses"],
             "annual_tuition": program.annual_tuition,
             "duration_years": program.duration_years,
             "city": program.city,

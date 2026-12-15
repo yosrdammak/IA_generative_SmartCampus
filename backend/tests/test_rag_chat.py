@@ -103,7 +103,7 @@ def test_rag_chat_sends_structured_catalogue_and_last_six_exchanges(monkeypatch)
         preferred_language="fr",
         bac_section="informatique",
         bac_average=15,
-        subject_grades={"informatique": 18},
+        subject_grades={"informatique": 18, "mathematiques": 8},
         interests="informatique",
         max_budget=3500,
     )
@@ -117,10 +117,14 @@ def test_rag_chat_sends_structured_catalogue_and_last_six_exchanges(monkeypatch)
             for sender in ("user", "assistant")
         ]
         assert "3500 DT" in context["candidate_profile"]
+        assert "Informatique : 18/20" in context["candidate_profile"]
+        assert "Mathématiques : 8/20" in context["candidate_profile"]
         recommendation, excluded = context["compatible_programs"]
         assert recommendation["name"] == "Génie logiciel"
         assert recommendation["dept_key"] == "tic"
         assert recommendation["matching_keywords"] == ["informatique"]
+        assert "Informatique" in recommendation["strengths"]
+        assert "Mathématiques" in recommendation["weaknesses"]
         assert recommendation["annual_tuition"] == 3000
         assert recommendation["eligible"]
         assert excluded["name"] == "Data"
@@ -132,7 +136,8 @@ def test_rag_chat_sends_structured_catalogue_and_last_six_exchanges(monkeypatch)
     with Session(engine) as db:
         db.add_all([
             Program(name="Génie logiciel", institution="IIT", category="Ingénierie",
-                    published=True, description="Informatique", annual_tuition=3000, rag_dept="tic"),
+                    published=True, description="Informatique", annual_tuition=3000, rag_dept="tic",
+                    key_subjects=["informatique", "mathematiques"]),
             Program(name="Data", institution="IIT", category="Ingénierie",
                     published=True, annual_tuition=5000),
             Program(name="Brouillon", institution="IIT", category="Ingénierie", published=False),
