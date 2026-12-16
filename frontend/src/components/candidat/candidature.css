@@ -1,0 +1,455 @@
+/* SA-73 — Préinscription, rendez-vous et actions de l'assistant */
+
+.applications-tracker {
+  margin: 0 0 46px;
+  max-width: 980px;
+  scroll-margin-top: 20px;
+}
+
+.applications-tracker .section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
+  margin: 0 0 18px;
+}
+
+.applications-tracker .section-title h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.application-list {
+  display: grid;
+  gap: 16px;
+}
+
+.application-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 22px;
+  box-shadow: var(--shadow-card, 0 8px 24px rgba(15, 29, 54, 0.06));
+}
+
+.application-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+
+.application-card-head h4 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.application-card-head small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.application-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.application-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 14px 0 18px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.appointment-box {
+  border-top: 1px dashed var(--line);
+  padding-top: 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.appointment-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.appointment-box-head strong {
+  font-size: 13px;
+}
+
+.appointment-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 12px;
+}
+
+.appointment-current span.date {
+  font-weight: 700;
+}
+
+.inline-appointment-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+.inline-appointment-form label,
+.action-grid label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.inline-appointment-form input,
+.action-grid input,
+.action-grid select {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 11px 12px;
+  outline: none;
+  font-size: 12px;
+}
+
+.inline-appointment-form input:focus,
+.action-grid input:focus,
+.action-grid select:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--purple) 16%, transparent);
+}
+
+.appointment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.appointment-actions .button,
+.inline-appointment-form .button,
+.action-card-actions .button {
+  padding: 11px 16px;
+  font-size: 11px;
+}
+
+.button.small-danger {
+  background: transparent;
+  color: var(--danger, #dc2626);
+  border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 40%, var(--line));
+  box-shadow: none;
+}
+
+.button.small-danger:hover {
+  background: color-mix(in srgb, var(--danger, #dc2626) 10%, transparent);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.applications-empty {
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  padding: 26px;
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--surface);
+}
+
+/* Cartes d'action intégrées au chat de l'assistant */
+.message.has-action {
+  max-width: 100%;
+}
+
+.message.has-action > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.message.has-action > div > p {
+  white-space: pre-line;
+}
+
+.assistant-action-card {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 16px;
+  display: grid;
+  gap: 13px;
+  color: var(--ink);
+  max-width: 640px;
+}
+
+.message .assistant-action-card p {
+  margin: 0;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: 11px;
+}
+
+.action-card-head {
+  display: flex;
+  gap: 11px;
+  align-items: start;
+}
+
+.action-card-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--purple);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.assistant-action-card.success .action-card-icon {
+  background: #e7f7f0;
+  color: #28775f;
+}
+
+.action-card-head strong {
+  font-size: 13px;
+  display: block;
+  margin-bottom: 3px;
+}
+
+.action-card-head p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.action-grid label.full {
+  grid-column: 1 / -1;
+}
+
+.action-consent {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.action-consent input {
+  accent-color: var(--purple);
+  margin-top: 2px;
+}
+
+.action-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.action-success-box,
+.action-error,
+.action-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.action-success-box,
+.action-note {
+  background: #e7f7f0;
+  color: #28775f;
+}
+
+.action-error {
+  background: #fff0ee;
+  color: #ba493f;
+}
+
+.status-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+
+.status-summary-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 11px 12px;
+}
+
+.status-summary-list li strong {
+  display: block;
+  font-size: 12px;
+}
+
+.status-summary-list li small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.status-summary-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  justify-content: flex-end;
+}
+
+.appointment-proposal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--warning, #b45309) 35%, var(--line));
+  background: color-mix(in srgb, var(--warning, #b45309) 8%, var(--surface));
+  font-size: 12px;
+}
+
+.appointment-proposal strong,
+.appointment-proposal span.date {
+  display: block;
+}
+
+.appointment-proposal span.date {
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+.appointment-proposal p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.appointment-proposal .button {
+  padding: 10px 14px;
+  font-size: 11px;
+}
+
+.quiz-box {
+  border-top: 1px dashed var(--line);
+  padding: 16px 0 18px;
+  display: grid;
+  gap: 12px;
+}
+
+.quiz-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.quiz-box-head strong,
+.quiz-box-head small {
+  display: block;
+}
+
+.quiz-box-head strong {
+  font-size: 13px;
+}
+
+.quiz-box-head small {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 3px;
+}
+
+.quiz-score {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #e7f7f0;
+  color: #28775f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.quiz-questions {
+  display: grid;
+  gap: 12px;
+}
+
+.quiz-questions fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.quiz-questions legend {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 5px;
+}
+
+.quiz-questions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.quiz-questions input {
+  accent-color: var(--purple);
+}
+
+.quiz-questions .button {
+  justify-self: start;
+  padding: 11px 16px;
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inline-appointment-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
