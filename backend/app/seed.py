@@ -4,116 +4,15 @@ import os
 from .models import User, Program, Profile, CurriculumSubject
 from .security import hash_password
 
-DEMO_PROGRAMS = [
-    dict(
-        name="[Démo] Génie logiciel et IA",
-        rag_dept="tic",
-        institution="IIT",
-        category="Ingénierie",
-        description="Exemple pédagogique : informatique, développement logiciel, intelligence artificielle et données.",
-        prerequisites="Exemple de prérequis à remplacer par les conditions officielles.",
-        outcomes="Développement logiciel, intelligence artificielle, data, informatique",
-        accepted_bac_sections=[
-            "mathematiques",
-            "sciences_techniques",
-            "informatique",
-            "sciences_experimentales",
-        ],
-        min_average=12,
-        key_subjects=["mathematiques", "informatique", "physique"],
-        annual_tuition=6200.0,
-        duration_years=5,
-        city="Campus El Ons",
-        learning_style="pratique",
-    ),
-    dict(
-        name="[Démo] Cycle préparatoire scientifique",
-        rag_dept="prepa",
-        institution="IIT",
-        category="Prépa",
-        description="Exemple pédagogique : mathématiques, physique et préparation aux études d’ingénieur.",
-        prerequisites="Exemple : baccalauréat scientifique, à confirmer par les admissions.",
-        outcomes="Poursuite en ingénierie, sciences, mathématiques",
-        accepted_bac_sections=[
-            "mathematiques",
-            "sciences_experimentales",
-            "sciences_techniques",
-            "informatique",
-        ],
-        min_average=12,
-        key_subjects=["mathematiques", "physique"],
-        annual_tuition=5000.0,
-        duration_years=2,
-        city="Campus Mharza",
-        learning_style="theorique",
-    ),
-    dict(
-        name="[Démo] Licence en management",
-        institution="ISB",
-        category="Licence",
-        description="Exemple pédagogique : management, gestion, commerce et entrepreneuriat.",
-        prerequisites="Conditions officielles à renseigner par les admissions.",
-        outcomes="Gestion, commerce, management, entrepreneuriat",
-        accepted_bac_sections=[],
-        min_average=10,
-        key_subjects=["gestion", "economie", "francais", "anglais"],
-        annual_tuition=4200.0,
-        duration_years=3,
-        city="Campus El Ons",
-        learning_style="pratique",
-    ),
-    dict(
-        name="[Démo] Finance et analyse de données",
-        institution="ISB",
-        category="Licence",
-        description="Exemple pédagogique : finance, économie, statistiques et analyse de données.",
-        prerequisites="Conditions officielles à renseigner par les admissions.",
-        outcomes="Finance, banque, économie, analyse de données",
-        accepted_bac_sections=[
-            "economie_gestion",
-            "mathematiques",
-            "informatique",
-            "sciences_experimentales",
-        ],
-        min_average=11,
-        key_subjects=["mathematiques", "economie", "gestion"],
-        annual_tuition=4800.0,
-        duration_years=3,
-        city="Campus Mharza",
-        learning_style="mixte",
-    ),
-]
+# Programmes de démonstration retirés : seules les filières ajoutées ou synchronisées par l'administration sont proposées.
+DEMO_PROGRAMS = []
 
 
 # Référentiels de démonstration pour la pré-analyse d'équivalence (SA-69).
 # Exemples pédagogiques : à remplacer par les maquettes officielles validées.
 # (nom, semestre, crédits, heures, mots-clés)
-DEMO_CURRICULUM = {
-    "[Démo] Génie logiciel et IA": [
-        ("Algorithmique et structures de données", 1, 6, 63, ["algorithmique", "structures de données", "tri", "complexité", "récursivité"]),
-        ("Analyse", 1, 5, 42, ["suites", "séries", "intégrales", "dérivées"]),
-        ("Algèbre linéaire", 1, 4, 42, ["matrices", "espaces vectoriels", "déterminant"]),
-        ("Architecture des ordinateurs", 1, 4, 42, ["processeur", "mémoire", "logique", "assembleur"]),
-        ("Anglais", 1, 2, 21, []),
-        ("Programmation orientée objet", 2, 5, 42, ["classe", "objet", "héritage", "polymorphisme", "java"]),
-        ("Probabilités et statistiques", 2, 4, 42, ["probabilités", "variables aléatoires", "statistique"]),
-        ("Systèmes d'exploitation", 2, 4, 42, ["processus", "linux", "ordonnancement", "fichiers"]),
-        ("Bases de données", 3, 5, 42, ["sql", "modèle relationnel", "normalisation"]),
-        ("Réseaux informatiques", 3, 4, 42, ["tcp", "ip", "routage", "protocoles"]),
-        ("Développement web", 4, 4, 42, ["html", "javascript", "http", "frontend"]),
-        ("Intelligence artificielle", 4, 5, 42, ["apprentissage", "réseaux de neurones", "recherche"]),
-    ],
-    "[Démo] Licence en management": [
-        ("Principes de management", 1, 5, 42, ["organisation", "planification", "leadership"]),
-        ("Comptabilité générale", 1, 5, 42, ["bilan", "compte de résultat", "écritures"]),
-        ("Microéconomie", 1, 4, 42, ["offre", "demande", "marché", "consommateur"]),
-        ("Mathématiques appliquées à la gestion", 1, 4, 42, ["fonctions", "optimisation", "matrices"]),
-        ("Anglais des affaires", 2, 2, 21, ["business english"]),
-        ("Marketing fondamental", 2, 4, 42, ["mix marketing", "segmentation", "consommateur"]),
-        ("Macroéconomie", 2, 4, 42, ["croissance", "inflation", "chômage"]),
-        ("Statistiques", 2, 4, 42, ["probabilités", "échantillonnage", "régression"]),
-    ],
-}
+# Référentiels de démonstration retirés (voir ci-dessus).
+DEMO_CURRICULUM = {}
 
 
 def seed_demo_curriculum(db):
