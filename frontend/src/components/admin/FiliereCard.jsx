@@ -16,7 +16,7 @@ export default function FiliereCard({
   const [showOptions, setShowOptions] = useState(false)
 
   const etablissement = filiere.etablissement?.toUpperCase() || 'IIT'
-  const badgeClass = etablissement === 'ISB' ? 'isb' : 'iit'
+  const badgeClass = etablissement === 'ISB' ? 'isb' : etablissement === '2I2S' ? 'i2s' : etablissement === 'ISA' ? 'isa' : 'iit'
   const orientationCount = options.filter(option => option.kind === 'orientation').length
   const optionCount = options.length - orientationCount
 

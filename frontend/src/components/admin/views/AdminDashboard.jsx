@@ -67,14 +67,13 @@ export default function AdminDashboard({ addToast, onNavigate }) {
                 aria-label="Accéder aux documents"
                 onClick={() => onNavigate?.('documents')}
               >
-                Document
+                Voir les documents
               </button>
             </div>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
-            <div style={{ fontSize: '3rem', opacity: 0.7 }}>🎓</div>
-            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.75rem', marginTop: '0.25rem' }}>
-              IIT × ISB · Sfax
+            <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.8rem', fontWeight: 600, margin: 0 }}>
+              IIT × ISB × 2I2S × ISA · Sfax
             </p>
           </div>
         </div>
@@ -96,6 +95,11 @@ export default function AdminDashboard({ addToast, onNavigate }) {
           label="Documents"
           value={loading ? '…' : totalDocs}
           detail="Indexés dans la base de connaissances"
+        />
+        <KpiCard
+          label="Rendez-vous"
+          value={loading ? '…' : (dashData?.total_appointments ?? 0)}
+          detail={`${dashData?.appointment_counts?.requested ?? 0} en attente de confirmation`}
         />
       </div>
 
@@ -122,7 +126,7 @@ export default function AdminDashboard({ addToast, onNavigate }) {
           {recentDocs.length === 0 && <p className="muted">Aucun document enregistré.</p>}
           {recentDocs.map(doc => (
             <div key={doc.id} className="recent-doc-item">
-              <span style={{ fontSize: '1rem' }}>📄</span>
+              <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, color: 'var(--muted)' }}><path d="M10.5 2.5H5.5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-9Z" /><path d="M10.5 2.5v3h3" /></svg>
               <span className="recent-doc-item-title">{doc.titre}</span>
               <span className="recent-doc-item-meta">{doc.filiere}</span>
               <span

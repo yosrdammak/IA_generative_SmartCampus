@@ -23,6 +23,7 @@ const iconPaths = {
   plus: <><path d="M9 3v12M3 9h12" /></>,
   edit: <><path d="m13 3 2 2-9.5 9.5-2.5.5.5-2.5L13 3Z" /></>,
   search: <><circle cx="8" cy="8" r="5" /><path d="m17 17-4-4" /></>,
+  calendar: <><rect x="3" y="4" width="12" height="11" rx="1.5" /><path d="M3 7.5h12M6.5 2.5v3M11.5 2.5v3" /></>,
 }
 
 function SidebarIcon({ name, size = 20 }) {
@@ -188,11 +189,6 @@ export default function Sidebar({ items, activeView, onNavigate, onLogout, colla
         </nav>
         <Mascot />
         <div className="sidebar-bottom">
-          <div className="sidebar-help">
-            <span className="sidebar-help-icon"><SidebarIcon name="help" size={19} /></span>
-            <span className="sidebar-help-copy"><strong>Besoin d'aide ?</strong><small>Parler à un conseiller</small></span>
-            <span className="sidebar-help-chevron" aria-hidden="true">›</span>
-          </div>
           <button className="sidebar-logout" type="button" onClick={onLogout} data-tooltip="Déconnexion">
             <SidebarIcon name="logout" />
             <span>Déconnexion</span>

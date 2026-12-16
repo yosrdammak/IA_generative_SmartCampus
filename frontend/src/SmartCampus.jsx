@@ -7,11 +7,14 @@ import './components/components.css'
 import AdminShell from './components/admin/AdminShell'
 import './components/rag.css'
 import Equivalence from './components/candidat/Equivalence'
+import ApplicationManager from './components/candidat/ApplicationManager'
+import AssistantActionCard from './components/candidat/AssistantActionCard'
+import StatusBadge from './components/shared/StatusBadge'
 
 const CURRENT_YEAR = new Date().getFullYear()
 const nav = [{ id: 'dashboard', label: 'Vue d’ensemble', icon: 'home' }, { id: 'profile', label: 'Mon profil', icon: 'profile' }, { id: 'programs', label: 'Programmes', icon: 'grid' }, { id: 'orientation', label: 'Mon orientation', icon: 'spark' }, { id: 'application', label: 'Ma candidature', icon: 'check' }, { id: 'equivalence', label: 'Équivalences', icon: 'file' }, { id: 'assistant', label: 'Assistant IA', icon: 'chat' }]
 function Brand() { return <div className="brand"><img src="/smartCampus logo.png" alt="SmartCampus AI" /><span>smart<span>campus</span><small>AI</small></span></div> }
-function Icon({ name, size = 19 }) { const paths = { home: <path d="m3 9 6-5 6 5v6H4V9m3 6v-4h4v4" />, grid: <><rect x="3" y="3" width="5" height="5" rx="1" /><rect x="10" y="3" width="5" height="5" rx="1" /><rect x="3" y="10" width="5" height="5" rx="1" /><rect x="10" y="10" width="5" height="5" rx="1" /></>, spark: <path d="m9 2 1.2 4.8L15 8l-4.8 1.2L9 14l-1.2-4.8L3 8l4.8-1.2L9 2Z" />, check: <path d="m3 9 4 4 7-8" />, chat: <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h7A2.5 2.5 0 0 1 15 4.5v4a2.5 2.5 0 0 1-2.5 2.5H8l-4 3v-3.5A2.5 2.5 0 0 1 3 9V4.5Z" />, profile: <><circle cx="9" cy="6" r="2.5" /><path d="M4 15a5 5 0 0 1 10 0" /></>, bell: <path d="M4 11h10l-1.2-1.7V6a3.8 3.8 0 0 0-7.6 0v3.3L4 11Zm4.2 2a1.1 1.1 0 0 0 1.6 0" />, sun: <><circle cx="9" cy="9" r="3" /><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.3 3.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4M4.7 13.3l-1.4 1.4" /></>, moon: <path d="M14.5 11.8A6 6 0 0 1 6.2 3.5 6.5 6.5 0 1 0 14.5 11.8Z" /> }; return <svg className="ui-icon" width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg> }
+function Icon({ name, size = 19 }) { const paths = { home: <path d="m3 9 6-5 6 5v6H4V9m3 6v-4h4v4" />, grid: <><rect x="3" y="3" width="5" height="5" rx="1" /><rect x="10" y="3" width="5" height="5" rx="1" /><rect x="3" y="10" width="5" height="5" rx="1" /><rect x="10" y="10" width="5" height="5" rx="1" /></>, spark: <path d="m9 2 1.2 4.8L15 8l-4.8 1.2L9 14l-1.2-4.8L3 8l4.8-1.2L9 2Z" />, check: <path d="m3 9 4 4 7-8" />, chat: <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h7A2.5 2.5 0 0 1 15 4.5v4a2.5 2.5 0 0 1-2.5 2.5H8l-4 3v-3.5A2.5 2.5 0 0 1 3 9V4.5Z" />, profile: <><circle cx="9" cy="6" r="2.5" /><path d="M4 15a5 5 0 0 1 10 0" /></>, bell: <path d="M4 11h10l-1.2-1.7V6a3.8 3.8 0 0 0-7.6 0v3.3L4 11Zm4.2 2a1.1 1.1 0 0 0 1.6 0" />, sun: <><circle cx="9" cy="9" r="3" /><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.3 3.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4M4.7 13.3l-1.4 1.4" /></>, moon: <path d="M14.5 11.8A6 6 0 0 1 6.2 3.5 6.5 6.5 0 1 0 14.5 11.8Z" />, calendar: <><rect x="2.5" y="4" width="13" height="11" rx="2" /><path d="M2.5 7.5h13M6 2.5v3M12 2.5v3" /></>, file: <><path d="M10.5 2.5H5.5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-9Z" /><path d="M10.5 2.5v3h3" /></>, chevron: <path d="m7 5 4 4-4 4" /> }; return <svg className="ui-icon" width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg> }
 function Theme({ theme, onClick }) { return <button className="icon-button" onClick={onClick} aria-label="Changer de thème"><Icon name={theme === 'light' ? 'moon' : 'sun'} /></button> }
 export default function SmartCampus() {
   const [path, setPath] = useState(window.location.pathname)
@@ -44,7 +47,7 @@ export default function SmartCampus() {
   if (user.role !== 'candidate') return <AdminShell user={user} theme={theme} toggle={toggle} logout={logout} />
   return <Candidate user={user} view={view} setView={setView} theme={theme} toggle={toggle} logout={logout} />
 }
-function Landing({ theme, toggle, auth }) { const steps = ['Conversation', 'Orientation', 'Préinscription', 'QCM & rendez-vous']; return <main className="landing"><header className="public-header"><Brand /><nav><a href="#programmes">Programmes</a><a href="#methode">Notre méthode</a><Theme theme={theme} onClick={toggle} /><button className="button ghost" onClick={() => auth('login')}>Se connecter</button><button className="button primary" onClick={() => auth('signup')}>Commencer</button></nav></header><section className="hero-section"><div className="hero-copy"><p className="eyebrow">ORIENTATION UNIVERSITAIRE · IIT × ISB</p><h1>Le bon parcours commence par <em>une bonne question.</em></h1><p className="hero-text">SmartCampus vous aide à comprendre vos options, clarifier votre projet et avancer vers l'admission avec des informations fiables.</p><div className="hero-actions"><button className="button primary large" onClick={() => auth('signup')}>Démarrer mon orientation ↗</button><button className="button ghost large" onClick={() => auth('login')}>Se connecter avec Google →</button></div><div className="trust-row"><span>✓ Données protégées</span><span>✓ Accompagnement humain</span><span>✓ Sources officielles</span></div></div><div className="hero-visual"><img className="hero-photo" src="/iit3.jpg" alt="Campus de l'Institut International de Technologie" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="signal-card"><span className="signal-dot" /> VOTRE PROJET, EN CLAIR</div><div className="path-card"><span className="path-number">01</span><strong>Explorer</strong><span>Comprendre les parcours</span></div><div className="path-card second"><span className="path-number">02</span><strong>Choisir</strong><span>Une recommandation argumentée</span></div><div className="hero-core">SC<span>AI</span></div></div></section><section className="metrics"><div><strong>5</strong><span>étapes guidées</span></div><div><strong>2</strong><span>établissements</span></div><div><strong>100%</strong><span>votre décision</span></div><p>Un espace pensé pour<br /><b>votre prochaine étape.</b></p></section><section id="methode" className="method"><div><p className="eyebrow">UNE MÉTHODE SIMPLE</p><h2>Du premier doute<br />au projet qui avance.</h2></div><div className="method-grid">{steps.map((step, i) => <article key={step}><span>0{i + 1}</span><h3>{step}</h3><p>{['Posez vos questions en français, tunisien ou Arabizi.', 'Comparez des parcours selon votre profil.', 'Constituez votre dossier étape par étape.', 'Préparez la suite avec les équipes IIT et ISB.'][i]}</p></article>)}</div></section><section id="programmes" className="institutions"><div><p className="eyebrow">DES PARCOURS CONCRETS</p><h2>IIT ou ISB.<br /><em>Votre futur, votre choix.</em></h2></div><div className="institution-cards"><div className="institution"><img src="/iit.png" alt="Logo IIT" /><h3>Institut International de Technologie</h3><p>Préparatoire, Licence et Ingénierie pour construire une expertise solide.</p><a href="#top">Découvrir →</a></div><div className="institution isb"><img src="/instutue.jfif" alt="Campus ISB" /><h3>International School of Business</h3><p>Management, Finance et Marketing pour donner de l'impact à vos idées.</p><a href="#top">Découvrir →</a></div></div></section><footer><Brand /><div><strong>SmartCampus AI</strong><span>IIT · ISB · Sfax, Tunisie</span><span>© 2026 · Orientation et admission universitaire</span></div></footer></main> }
+function Landing({ theme, toggle, auth }) { const steps = ['Conversation', 'Orientation', 'Préinscription', 'QCM & rendez-vous']; return <main className="landing"><header className="public-header"><Brand /><nav><a href="#programmes">Programmes</a><a href="#methode">Notre méthode</a><Theme theme={theme} onClick={toggle} /><button className="button ghost" onClick={() => auth('login')}>Se connecter</button><button className="button primary" onClick={() => auth('signup')}>Commencer</button></nav></header><section className="hero-section"><div className="hero-copy"><p className="eyebrow">ORIENTATION UNIVERSITAIRE · IIT × ISB × 2I2S × ISA</p><h1>Le bon parcours commence par <em>une bonne question.</em></h1><p className="hero-text">SmartCampus vous aide à comprendre vos options, clarifier votre projet et avancer vers l'admission avec des informations fiables.</p><div className="hero-actions"><button className="button primary large" onClick={() => auth('signup')}>Démarrer mon orientation ↗</button><button className="button ghost large" onClick={() => auth('login')}>Se connecter avec Google →</button></div><div className="trust-row"><span>✓ Données protégées</span><span>✓ Accompagnement humain</span><span>✓ Sources officielles</span></div></div><div className="hero-visual"><img className="hero-photo" src="/iit3.jpg" alt="Campus de l'Institut International de Technologie" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="signal-card"><span className="signal-dot" /> VOTRE PROJET, EN CLAIR</div><div className="path-card"><span className="path-number">01</span><strong>Explorer</strong><span>Comprendre les parcours</span></div><div className="path-card second"><span className="path-number">02</span><strong>Choisir</strong><span>Une recommandation argumentée</span></div><div className="hero-core">SC<span>AI</span></div></div></section><section className="metrics"><div><strong>5</strong><span>étapes guidées</span></div><div><strong>4</strong><span>établissements</span></div><div><strong>100%</strong><span>votre décision</span></div><p>Un espace pensé pour<br /><b>votre prochaine étape.</b></p></section><section id="methode" className="method"><div><p className="eyebrow">UNE MÉTHODE SIMPLE</p><h2>Du premier doute<br />au projet qui avance.</h2></div><div className="method-grid">{steps.map((step, i) => <article key={step}><span>0{i + 1}</span><h3>{step}</h3><p>{['Posez vos questions en français, tunisien ou Arabizi.', 'Comparez des parcours selon votre profil.', 'Constituez votre dossier étape par étape.', 'Préparez la suite avec les équipes IIT et ISB.'][i]}</p></article>)}</div></section><section id="programmes" className="institutions"><div><p className="eyebrow">DES PARCOURS CONCRETS</p><h2>IIT ou ISB.<br /><em>Votre futur, votre choix.</em></h2></div><div className="institution-cards"><div className="institution"><img src="/iit.png" alt="Logo IIT" /><h3>Institut International de Technologie</h3><p>Préparatoire, Licence et Ingénierie pour construire une expertise solide.</p><a href="#top">Découvrir →</a></div><div className="institution isb"><img src="/instutue.jfif" alt="Campus ISB" /><h3>International School of Business</h3><p>Management, Finance et Marketing pour donner de l'impact à vos idées.</p><a href="#top">Découvrir →</a></div></div></section><footer><Brand /><div><strong>SmartCampus AI</strong><span>IIT · ISB · 2I2S · ISA · Sfax, Tunisie</span><span>© 2026 · Orientation et admission universitaire</span></div></footer></main> }
 function GoogleSignIn({ onSuccess, onError, disabled }) {
   const containerRef = useRef(null)
   const [clientId, setClientId] = useState(() => (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim())
@@ -128,16 +131,24 @@ function GoogleSignIn({ onSuccess, onError, disabled }) {
 }
 function Auth({ mode, switchMode, success, back }) { const signup = mode === 'signup'; const [form, setForm] = useState({ email: signup ? '' : 'candidat@demo.tn', password: '', full_name: '' }); const [error, setError] = useState(''); const [loading, setLoading] = useState(false); async function submit(event) { event.preventDefault(); setLoading(true); setError(''); try { success(signup ? await api.register(form) : await api.login(form.email, form.password)) } catch (err) { setError(err.message) } finally { setLoading(false) } } return <main className="auth-page"><div className="auth-aside"><img className="auth-image" src="/jj.jpg" alt="Étudiante dans un espace universitaire" /><div className="auth-overlay" /><div className="auth-aside-content"><button className="back-link" onClick={back}>← Retour à l'accueil</button><Brand /><div className="auth-quote"><p className="eyebrow">VOTRE PROJET MÉRITE DE LA CLARTÉ</p><h1>Chaque parcours<br /><em>commence ici.</em></h1><p>Un espace unique pour explorer, comprendre et choisir avec confiance.</p></div></div></div><div className="auth-form"><div className="form-inner"><div className="mobile-brand"><Brand /></div><p className="eyebrow">{signup ? 'CRÉER MON ESPACE' : 'BON RETOUR'}</p><h2>{signup ? 'Commencez votre parcours.' : 'Ravi de vous revoir.'}</h2><p className="muted">{signup ? 'Connectez-vous rapidement avec Google ou créez votre compte manuellement.' : 'Connectez-vous avec Google ou avec vos identifiants.'}</p><div className="google-section"><GoogleSignIn onSuccess={success} onError={setError} disabled={loading} /></div><div className="auth-divider"><span>ou manuellement par email</span></div><form onSubmit={submit}>{signup && <label>Nom complet<input required value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} placeholder="Yasmine Ben Ali" /></label>}<label>Adresse email<input required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="vous@exemple.tn" /></label><label>Mot de passe<input required minLength="8" type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="8 caractères minimum" /></label>{error && <div className="form-error">{error}</div>}<button className="button primary wide" disabled={loading}>{loading ? 'Connexion en cours…' : signup ? 'Créer mon espace →' : 'Se connecter →'}</button></form><div className="demo-box"><strong>Compte de démonstration</strong><span>{signup ? 'Ou utilisez une adresse email libre pour créer un compte.' : 'candidat@demo.tn · DemoCampus2026! (si démo activée)'}</span></div><p className="switch-auth">{signup ? 'Vous avez déjà un compte ?' : 'Pas encore de compte ?'} <button onClick={() => switchMode(signup ? 'login' : 'signup')}>{signup ? 'Se connecter' : 'Créer un compte'}</button></p></div></div></main> }
 function Candidate({ user, view, setView, theme, toggle, logout }) {
-  const [data, setData] = useState({ programs: [], applications: [], recommendations: null })
+  const [data, setData] = useState({ programs: [], applications: [], recommendations: null, profile: null, equivalences: [] })
   const [programCatalogue, setProgramCatalogue] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 1024)
+  const [todayLabel] = useState(() => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase())
 
   useEffect(() => {
-    Promise.all([api.programs(), api.applications(), api.recommendations(), api.programCatalogue()])
-      .then(([programs, applications, recommendations, catalogue]) => {
-        setData({ programs, applications, recommendations })
+    Promise.all([
+      api.programs(),
+      api.applications(),
+      api.recommendations(),
+      api.programCatalogue(),
+      api.profile().catch(() => null),
+      api.equivalences().catch(() => []),
+    ])
+      .then(([programs, applications, recommendations, catalogue, profile, equivalences]) => {
+        setData({ programs, applications, recommendations, profile, equivalences: Array.isArray(equivalences) ? equivalences : [] })
         setProgramCatalogue(Array.isArray(catalogue) ? catalogue : [])
         setLoadError('')
       })
@@ -158,28 +169,37 @@ function Candidate({ user, view, setView, theme, toggle, logout }) {
       <main className="workspace">
         <header className={`app-header ${view === 'dashboard' ? 'dashboard-header' : ''}`}>
           <div className="mobile-brand"><Brand /></div>
-          <div className={view === 'assistant' ? 'assistant-page-title' : ''}>
-            {view === 'assistant' ? (
-              <>
-                <span className="header-assistant-orb">✦</span>
-                <div>
-                  <h1>Assistant IA</h1>
-                  <p>Votre compagnon intelligent pour répondre à toutes vos questions sur SmartCampus.</p>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="date-label">VENDREDI 16 OCTOBRE 2026</p>
+          {view === 'assistant' ? (
+            <div className="assistant-page-title">
+              <span className="header-assistant-orb">✦</span>
+              <div>
+                <h1>Assistant IA</h1>
+                <p>Votre compagnon intelligent pour répondre à toutes vos questions sur SmartCampus.</p>
+              </div>
+            </div>
+          ) : (
+            <div className="app-header-title">
+              <span className="app-header-icon" aria-hidden="true">
+                <Icon name={nav.find(item => item.id === view)?.icon || 'profile'} size={21} />
+              </span>
+              <div className="app-header-copy">
+                <p className="date-label">{todayLabel}</p>
                 <h1>{nav.find(item => item.id === view)?.label || 'Mon profil'}</h1>
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
           <div className="header-actions">
-            <Theme theme={theme} onClick={toggle} />
-            <button className="notification" aria-label="Notifications"><Icon name="bell" /><i /></button>
-            <button className="profile-trigger" onClick={() => setView('profile')}>
+            <div className="header-tools">
+              <Theme theme={theme} onClick={toggle} />
+              <button className="notification" aria-label="Notifications" title="Notifications"><Icon name="bell" /><i /></button>
+            </div>
+            <span className="header-divider" aria-hidden="true" />
+            <button className="profile-trigger" onClick={() => setView('profile')} title="Voir mon profil">
               <span className="avatar">{user.full_name?.slice(0, 1).toUpperCase() || 'C'}</span>
-              <span><strong>{user.full_name?.split(' ')[0] || 'Candidat'}</strong><small>Candidat</small></span>
+              <span className="profile-trigger-copy">
+                <strong>{user.full_name?.split(' ')[0] || 'Candidat'}</strong>
+                <small>{view === 'assistant' ? 'Candidat' : 'Candidat · Espace personnel'}</small>
+              </span>
             </button>
           </div>
         </header>
@@ -191,11 +211,11 @@ function Candidate({ user, view, setView, theme, toggle, logout }) {
           ) : view === 'dashboard' ? (
             <Dashboard user={user} data={data} setView={setView} />
           ) : view === 'programs' ? (
-            <Programs programs={data.programs} filieres={programCatalogue} />
+            <Programs programs={data.programs} filieres={programCatalogue} onApply={() => setView('application')} />
           ) : view === 'orientation' ? (
             <Orientation data={data} setView={setView} />
           ) : view === 'application' ? (
-            <Application data={data} setData={setData} />
+            <ApplicationManager data={data} setData={setData} />
           ) : view === 'equivalence' ? (
             <Equivalence />
           ) : view === 'profile' ? (
@@ -210,17 +230,46 @@ function Candidate({ user, view, setView, theme, toggle, logout }) {
 }
 
 const DEFAULT_INTERESTS = [
-  { id: 'ai_data', label: 'Intelligence Artificielle & Data', icon: '🤖' },
-  { id: 'software_web', label: 'Génie Logiciel & Web', icon: '💻' },
-  { id: 'cybersecurity', label: 'Cybersécurité & Réseaux', icon: '🔒' },
-  { id: 'cloud_devops', label: 'Cloud & DevOps', icon: '☁️' },
-  { id: 'embedded_iot', label: 'Systèmes Embarqués & IoT', icon: '⚙️' },
-  { id: 'management', label: 'Management & Entrepreneuriat', icon: '📈' },
-  { id: 'finance', label: 'Finance & Banque', icon: '📊' },
-  { id: 'marketing', label: 'Marketing Digital & Business', icon: '🎯' },
-  { id: 'math_physics', label: 'Mathématiques & Sciences', icon: '📐' },
-  { id: 'commerce', label: 'Commerce International', icon: '🌐' },
+  { id: 'ai_data', label: 'Intelligence Artificielle & Data' },
+  { id: 'software_web', label: 'Génie Logiciel & Web' },
+  { id: 'cybersecurity', label: 'Cybersécurité & Réseaux' },
+  { id: 'cloud_devops', label: 'Cloud & DevOps' },
+  { id: 'embedded_iot', label: 'Systèmes Embarqués & IoT' },
+  { id: 'management', label: 'Management & Entrepreneuriat' },
+  { id: 'finance', label: 'Finance & Banque' },
+  { id: 'marketing', label: 'Marketing Digital & Business' },
+  { id: 'math_physics', label: 'Mathématiques & Sciences' },
+  { id: 'commerce', label: 'Commerce International' },
+  { id: 'architecture', label: 'Architecture & Design' },
+  { id: 'genie_civil', label: 'Génie Civil & Construction' },
+  { id: 'genie_mecanique', label: 'Génie Mécanique & Fabrication' },
+  { id: 'genie_industriel', label: 'Génie Industriel & Production' },
+  { id: 'genie_procedes', label: 'Génie des Procédés & Chimie' },
+  { id: 'sante_infirmier', label: 'Santé & Sciences Infirmières' },
+  { id: 'reseaux_systemes', label: 'Réseaux & Systèmes Informatiques' },
+  { id: 'technologies_innovation', label: 'Technologies & Innovation' },
 ]
+
+const INTEREST_ICONS = {
+  ai_data: <><path d="M9 2v3M9 13v3M2 9h3M13 9h3" /><rect x="6" y="6" width="6" height="6" rx="1.5" /></>,
+  software_web: <path d="m6 6-3 3 3 3M12 6l3 3-3 3" />,
+  cybersecurity: <><path d="M9 2.5 14.5 5v4.2c0 3.2-2.2 5.5-5.5 7.3-3.3-1.8-5.5-4.1-5.5-7.3V5L9 2.5Z" /><path d="m6.5 9 1.7 1.7L11.8 7" /></>,
+  cloud_devops: <path d="M4.5 14a3 3 0 0 1 0-6 4.5 4.5 0 0 1 8.7-1.2A3.2 3.2 0 0 1 13 14Z" />,
+  embedded_iot: <><rect x="5" y="5" width="8" height="8" rx="1.5" /><circle cx="9" cy="9" r="1.6" /><path d="M9 5V3M9 15v-2M5 9H3M15 9h-2" /></>,
+  management: <><path d="M3 14.5 7.5 10l3 3L15 8.5" /><path d="M11 8.5h4v4" /></>,
+  finance: <><rect x="2.5" y="5.5" width="13" height="7" rx="1.5" /><circle cx="9" cy="9" r="1.8" /></>,
+  marketing: <><circle cx="9" cy="9" r="6" /><circle cx="9" cy="9" r="2.8" /><circle cx="9" cy="9" r=".8" fill="currentColor" stroke="none" /></>,
+  math_physics: <><path d="M4 4v10h10" /><path d="M4 14 14 4M7.5 14 14 7.5" /></>,
+  commerce: <><circle cx="9" cy="9" r="6.5" /><path d="M2.5 9h13M9 2.5c2 2 2 11 0 13M9 2.5c-2 2-2 11 0 13" /></>,
+  architecture: <><path d="M3 7 9 3l6 4" /><path d="M4.5 7v7M8 7v7M11 7v7M14.5 7v7M3 14.5h12" /></>,
+  genie_civil: <><path d="M4.5 13.5a4.5 4.5 0 0 1 3-4.2V7a1.5 1.5 0 0 1 3 0v2.3a4.5 4.5 0 0 1 3 4.2" /><path d="M2.5 13.5h13" /></>,
+  genie_mecanique: <><circle cx="9" cy="9" r="2.2" /><path d="M9 3v2.4M9 12.6V15M3 9h2.4M12.6 9H15M4.8 4.8l1.7 1.7M11.5 11.5l1.7 1.7M13.2 4.8l-1.7 1.7M6.5 11.5l-1.7 1.7" /></>,
+  genie_industriel: <><path d="M3 15V9l4.5 2.5V9L12 11.5V6h3v9Z" /><path d="M3 15h12" /></>,
+  genie_procedes: <><path d="M7 3h4M8 3v5L4.5 14a1.5 1.5 0 0 0 1.3 2h6.4a1.5 1.5 0 0 0 1.3-2L10 8V3" /><path d="M6 12h6" /></>,
+  sante_infirmier: <><circle cx="9" cy="9" r="6.5" /><path d="M9 6v6M6 9h6" /></>,
+  reseaux_systemes: <><circle cx="4" cy="4" r="1.8" /><circle cx="14" cy="6" r="1.8" /><circle cx="7" cy="14" r="1.8" /><path d="M5.6 5.2 12.3 5.7M5 5.8l1.4 6.4M12.6 7.6 8.4 12.6" /></>,
+  technologies_innovation: <path d="M9 15.5h.01M8 13.5h2M6.8 11a4.2 4.2 0 1 1 4.4 0c-.5.4-.7.8-.7 1.4H7.5c0-.6-.2-1-.7-1.4Z" />,
+}
 
 const DEFAULT_CAMPUSES = [
   { value: 'Campus El Ons', label: 'Campus El Ons (IIT)' },
@@ -449,7 +498,7 @@ function Profile({ user }) {
                   className={`interest-card ${selected ? 'selected' : ''}`}
                   onClick={() => toggleInterest(item.label)}
                 >
-                  <span className="interest-icon">{item.icon || '✦'}</span>
+                  <span className="interest-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{INTEREST_ICONS[item.id] || INTEREST_ICONS.ai_data}</svg></span>
                   <span className="interest-label">{item.label}</span>
                   <span className="interest-badge">{selected ? '✓ Sélectionné' : '+ Ajouter'}</span>
                 </button>
@@ -678,89 +727,618 @@ function Profile({ user }) {
     </section>
   )
 }
-function Dashboard({ user, data, setView }) { const firstName = user.full_name?.split(' ')[0] || 'à vous'; const recommendationCount = data.recommendations?.recommendations?.length || 0; return <><div className="dashboard-intro"><p className="eyebrow">TABLEAU DE BORD</p><h2>Vue d’ensemble</h2></div><section className="welcome"><div className="welcome-copy"><span className="welcome-wave">✦</span><div><h2>Bonjour <em>{firstName}</em></h2><p>Votre parcours prend forme. Voici ce qui mérite votre attention aujourd'hui.</p></div></div><button className="button primary" onClick={() => setView('orientation')}><Icon name="spark" size={16} /> Voir mon orientation <span>→</span></button></section><div className="dashboard-grid"><div className="panel progress-panel"><div className="panel-heading"><div><p className="eyebrow">PARCOURS D’ADMISSION</p><h3>Votre progression</h3></div><strong>25%</strong></div><div className="progress-track"><span /></div><div className="steps"><div className="done"><b>✓</b><span>Profil<small>Terminé</small></span></div><div className="current"><b>02</b><span>Orientation<small>En cours</small></span></div><div><b>03</b><span>Candidature<small>À venir</small></span></div><div><b>04</b><span>Admission<small>À venir</small></span></div></div></div><div className="next-panel panel"><div className="next-panel-icon"><Icon name="spark" size={18} /></div><p className="eyebrow">PROCHAINE ÉTAPE</p><h3>Explorez vos options</h3><p>Votre profil est prêt. Consultez les recommandations préparées pour vous.</p><button className="text-button" onClick={() => setView('orientation')}>Continuer l'orientation <span>→</span></button></div></div><div className="section-title"><div><p className="eyebrow">EN UN COUP D’ŒIL</p><h3>Votre parcours</h3></div><button className="text-button" onClick={() => setView('orientation')}>Voir tout <span>→</span></button></div><div className="quick-grid"><article className="quick-card"><div className="quick-card-top"><span className="quick-icon violet">✦</span><button onClick={() => setView('orientation')} aria-label="Voir les recommandations">→</button></div><strong>{recommendationCount}</strong><span>recommandations</span><p>Découvrez les parcours qui correspondent le mieux à votre profil.</p></article><article className="quick-card"><div className="quick-card-top"><span className="quick-icon green">✓</span><button onClick={() => setView('application')} aria-label="Voir ma candidature">→</button></div><strong>{data.applications.length ? 'En cours' : 'À commencer'}</strong><span>ma candidature</span><p>Complétez votre dossier pour passer à l’étape suivante.</p></article><article className="quote-card"><span>“</span><p>Les bonnes décisions deviennent plus simples quand on a les bonnes informations.</p><small>SmartCampus AI</small><b>✦</b></article></div></> }
-function Programs({ programs, filieres }) {
+const DASH_EQ_TONES = { brouillon: 'neutral', soumis: 'info', en_revue: 'warning', decide: 'success' }
+const DASH_DECISION_TONES = { favorable: 'success', favorable_partiel: 'warning', defavorable: 'danger' }
+
+function DashIcon({ name, size = 18 }) {
+  const paths = {
+    user: <><circle cx="9" cy="6" r="2.6" /><path d="M3.8 15.5a5.2 5.2 0 0 1 10.4 0" /></>,
+    spark: <path d="m9 2 1.3 4.7L15 8l-4.7 1.3L9 14l-1.3-4.7L3 8l4.7-1.3L9 2Z" />,
+    doc: <><path d="M5 2.5h5l3 3v10H5z" /><path d="M10 2.5v3h3M7 8.5h4M7 11h4" /></>,
+    check: <path d="m3.2 9.2 3.7 3.7L14.8 5" />,
+    cap: <><path d="m2 6.8 7-3.3 7 3.3-7 3.3-7-3.3Z" /><path d="M5 8.8v3.1c0 1 1.8 1.9 4 1.9s4-.9 4-1.9V8.8M16 6.8v4.4" /></>,
+    calendar: <><rect x="3" y="4.5" width="12" height="10.5" rx="2" /><path d="M6 2.5v3M12 2.5v3M3 8h12" /></>,
+    arrow: <path d="M3.5 9h11m-4-4 4 4-4 4" />,
+    swap: <><path d="M4 6.5h9l-2.5-2.5M14 11.5H5l2.5 2.5" /></>,
+    grid: <><rect x="3" y="3" width="5" height="5" rx="1" /><rect x="10" y="3" width="5" height="5" rx="1" /><rect x="3" y="10" width="5" height="5" rx="1" /><rect x="10" y="10" width="5" height="5" rx="1" /></>,
+    chat: <path d="M3 4.5A2.5 2.5 0 0 1 5.5 2h7A2.5 2.5 0 0 1 15 4.5v4a2.5 2.5 0 0 1-2.5 2.5H8l-4 3v-3.5A2.5 2.5 0 0 1 3 9V4.5Z" />,
+  }
+  return <svg className="dash-svg" width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
+}
+
+function Dashboard({ user, data, setView }) {
+  const firstName = user.full_name?.split(' ')[0] || 'vous'
+  const profile = data.profile || {}
+  const applications = data.applications || []
+  const equivalences = data.equivalences || []
+  const recommendationsResult = data.recommendations || {}
+  const recommendations = recommendationsResult.recommendations || []
+  const recommendationCount = recommendations.length
+  const topRecommendation = recommendations[0] || null
+  const hasRecommendations = recommendationsResult.status === 'ready' && recommendationCount > 0
+
+  const [now] = useState(() => new Date())
+  const hour = now.getHours()
+  const greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir'
+  const todayLabel = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+
+  const subjectGradeCount = Object.keys(profile.subject_grades || {}).length
+  const profileChecks = [
+    { label: 'Section du bac', done: Boolean(profile.bac_section), hint: 'Pour vérifier les prérequis' },
+    { label: 'Moyenne du bac', done: profile.bac_average !== null && profile.bac_average !== undefined && profile.bac_average !== '', hint: 'Pour pondérer la compatibilité' },
+    { label: 'Notes par matière', done: subjectGradeCount > 0, hint: 'Pour affiner les scores' },
+    { label: 'Centres d’intérêt', done: Boolean((profile.interests || '').trim()), hint: 'Pour cibler les parcours' },
+    { label: 'Niveau d’études', done: Boolean((profile.academic_level || '').trim()), hint: 'Pour situer votre parcours' },
+  ]
+  const completedChecks = profileChecks.filter(item => item.done).length
+  const profileCompletion = data.profile ? Math.round((completedChecks / profileChecks.length) * 100) : 0
+  const missingProfileLabels = recommendationsResult.missing_profile_fields || []
+
+  const applicationCount = applications.length
+  const inactiveStatuses = ['rejete', 'refusé', 'refuse', 'annule', 'annulé', 'cancelled', 'rejected']
+  const acceptedStatuses = ['accepte', 'accepté', 'inscrit', 'admis', 'accepted', 'admitted']
+  const activeApplications = applications.filter(app => !inactiveStatuses.includes(String(app.status || '').toLowerCase()))
+  const acceptedApplication = applications.find(app => acceptedStatuses.includes(String(app.status || '').toLowerCase()))
+  const appointmentProposal = applications.find(app => app.appointment?.proposed_at && app.appointment.status !== 'cancelled')
+  const hasActiveAppointment = applications.some(app => app.appointment && app.appointment.status !== 'cancelled')
+  const nextAppointment = applications
+    .map(app => ({ app, appointment: app.appointment }))
+    .filter(({ appointment }) => appointment && !['cancelled', 'completed'].includes(appointment.status))
+    .sort((a, b) => new Date(a.appointment.scheduled_at) - new Date(b.appointment.scheduled_at))[0] || null
+  const equivalenceCount = equivalences.length
+  const pendingEquivalences = equivalences.filter(item => ['soumis', 'en_revue'].includes(item.status)).length
+
+  const formatShortDate = value => {
+    if (!value) return '—'
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return '—'
+    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  }
+  const formatDateTime = value => {
+    if (!value) return '—'
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return '—'
+    return date.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+  }
+
+  let heroText
+  if (!data.profile || profileCompletion < 60 || recommendationsResult.status === 'profile_required') {
+    heroText = 'Bienvenue dans votre espace d’orientation. Complétez votre profil pour recevoir des recommandations fiables et adaptées à votre projet.'
+  } else if (applicationCount > 0) {
+    heroText = `Votre dossier avance : ${applicationCount} candidature${applicationCount > 1 ? 's' : ''} enregistrée${applicationCount > 1 ? 's' : ''}. Retrouvez ici vos prochaines étapes et l’état de vos démarches.`
+  } else if (hasRecommendations) {
+    heroText = `${recommendationCount} parcours correspondent à votre profil. Explorez vos recommandations puis lancez votre préinscription en toute sérénité.`
+  } else {
+    heroText = 'Votre espace est prêt. Consultez les formations disponibles et avancez à votre rythme dans votre projet d’études.'
+  }
+
+  let nextAction
+  if (!data.profile || profileCompletion < 60 || recommendationsResult.status === 'profile_required') {
+    nextAction = { icon: 'user', eyebrow: 'PRIORITÉ DU MOMENT', title: 'Complétez votre profil', text: 'Quelques informations suffisent pour obtenir des recommandations fiables et personnalisées.', action: 'Compléter mon profil', view: 'profile', tone: 'profile' }
+  } else if (recommendationsResult.status === 'no_match') {
+    nextAction = { icon: 'spark', eyebrow: 'PRIORITÉ DU MOMENT', title: 'Ajustez vos préférences', text: 'Aucun parcours ne correspond à vos critères actuels. Revoyez vos contraintes ou explorez le catalogue.', action: 'Ajuster mon profil', view: 'profile', tone: 'spark' }
+  } else if (!hasRecommendations) {
+    nextAction = { icon: 'spark', eyebrow: 'PRIORITÉ DU MOMENT', title: 'Découvrez vos compatibilités', text: 'Votre profil est prêt. Consultez les formations qui correspondent le mieux à votre projet.', action: 'Voir mon orientation', view: 'orientation', tone: 'spark' }
+  } else if (appointmentProposal) {
+    nextAction = { icon: 'calendar', eyebrow: 'ACTION REQUISE', title: 'Répondez à la proposition de rendez-vous', text: `L’administration propose un nouveau créneau pour ${appointmentProposal.program_name || 'votre candidature'}.`, action: 'Voir le rendez-vous', view: 'application', tone: 'calendar' }
+  } else if (!applicationCount) {
+    nextAction = { icon: 'cap', eyebrow: 'PROCHAINE ÉTAPE', title: 'Choisissez votre formation', text: `${recommendationCount} parcours compatible${recommendationCount > 1 ? 's' : ''} vous attend${recommendationCount > 1 ? 'ent' : ''}. Lancez votre préinscription en quelques étapes.`, action: 'Voir mes recommandations', view: 'orientation', tone: 'cap' }
+  } else if (!hasActiveAppointment) {
+    nextAction = { icon: 'calendar', eyebrow: 'PROCHAINE ÉTAPE', title: 'Planifiez votre rendez-vous', text: 'Votre préinscription est enregistrée. Choisissez un créneau pour échanger avec les admissions.', action: 'Gérer ma candidature', view: 'application', tone: 'calendar' }
+  } else {
+    nextAction = { icon: 'check', eyebrow: 'PROCHAINE ÉTAPE', title: 'Suivez votre candidature', text: 'Consultez l’avancement de vos dossiers, votre QCM et vos rendez-vous.', action: 'Voir ma candidature', view: 'application', tone: 'check' }
+  }
+
+  const profileDone = profileCompletion >= 100
+  const orientationDone = hasRecommendations
+  const applicationStarted = applicationCount > 0
+  const applicationDone = Boolean(acceptedApplication)
+  const steps = [
+    {
+      id: 'profile',
+      number: 1,
+      title: 'Profil',
+      state: profileDone ? 'done' : 'current',
+      caption: profileDone ? 'Terminé' : `${profileCompletion}% renseigné`,
+      detail: profileDone ? 'Toutes les informations clés sont renseignées.' : `${completedChecks}/${profileChecks.length} informations clés complétées.`,
+      icon: 'user',
+      view: 'profile',
+    },
+    {
+      id: 'orientation',
+      number: 2,
+      title: 'Orientation',
+      state: orientationDone ? 'done' : (profileCompletion >= 60 ? 'current' : 'todo'),
+      caption: orientationDone ? 'Terminé' : (profileCompletion >= 60 ? 'En cours' : 'À venir'),
+      detail: orientationDone ? `${recommendationCount} parcours compatible${recommendationCount > 1 ? 's' : ''}` : (recommendationsResult.status === 'profile_required' ? 'Complétez d’abord votre profil.' : 'Explorez vos options personnalisées.'),
+      icon: 'spark',
+      view: 'orientation',
+    },
+    {
+      id: 'application',
+      number: 3,
+      title: 'Candidature',
+      state: applicationDone ? 'done' : (applicationStarted ? 'current' : 'todo'),
+      caption: applicationDone ? 'Acceptée' : (applicationStarted ? 'En cours' : 'À venir'),
+      detail: applicationStarted ? `${applicationCount} dossier${applicationCount > 1 ? 's' : ''} déposé${applicationCount > 1 ? 's' : ''}` : 'Déposez votre première préinscription.',
+      icon: 'cap',
+      view: 'application',
+    },
+    {
+      id: 'admission',
+      number: 4,
+      title: 'Admission',
+      state: applicationDone ? 'done' : (applicationStarted ? 'current' : 'todo'),
+      caption: applicationDone ? 'Admis' : (applicationStarted ? 'En instruction' : 'À venir'),
+      detail: applicationDone ? 'Votre admission est confirmée.' : (applicationStarted ? (nextAppointment ? `Rendez-vous : ${formatShortDate(nextAppointment.appointment.scheduled_at)}` : 'Suivez les décisions de l’administration.') : 'La décision finale appartient à l’administration.'),
+      icon: 'check',
+      view: 'application',
+    },
+  ]
+  const journeyProgress = Math.round((((profileCompletion / 100) + (orientationDone ? 1 : (profileCompletion >= 60 ? .45 : 0)) + (applicationDone ? 1 : (applicationStarted ? .55 : 0)) + (acceptedApplication ? 1 : (applicationStarted ? .25 : 0))) / 4) * 100)
+
+  const stats = [
+    { label: 'Recommandations', value: hasRecommendations ? recommendationCount : '—', hint: hasRecommendations ? `parcours compatible${recommendationCount > 1 ? 's' : ''}` : 'à découvrir', icon: 'spark', tone: 'violet', view: 'orientation' },
+    { label: 'Candidatures', value: applicationCount, hint: applicationCount ? `${activeApplications.length} dossier${activeApplications.length > 1 ? 's' : ''} actif${activeApplications.length > 1 ? 's' : ''}` : 'aucune préinscription', icon: 'cap', tone: 'blue', view: 'application' },
+    { label: 'Équivalences', value: equivalenceCount, hint: equivalenceCount ? (pendingEquivalences ? `${pendingEquivalences} en cours d’examen` : `${equivalenceCount} dossier${equivalenceCount > 1 ? 's' : ''}`) : 'aucune demande', icon: 'swap', tone: 'teal', view: 'equivalence' },
+    { label: 'Profil', value: `${profileCompletion}%`, hint: profileDone ? 'profil complet' : `${profileChecks.length - completedChecks} info${profileChecks.length - completedChecks > 1 ? 's' : ''} à ajouter`, icon: 'user', tone: 'amber', view: 'profile' },
+  ]
+
+  const activityItems = [
+    ...applications.map(app => ({
+      key: `app-${app.id}`,
+      kind: 'application',
+      kindLabel: 'Candidature',
+      icon: 'cap',
+      title: app.program_name || 'Formation',
+      subtitle: [app.program_institution, app.created_at ? `Déposée le ${formatShortDate(app.created_at)}` : null].filter(Boolean).join(' · '),
+      status: app.status,
+      detail: app.appointment && app.appointment.status !== 'cancelled' ? `Rendez-vous : ${formatDateTime(app.appointment.scheduled_at)}` : null,
+      view: 'application',
+      date: app.created_at,
+    })),
+    ...equivalences.map(item => {
+      const tone = item.status === 'decide' && item.decision ? (DASH_DECISION_TONES[item.decision] || 'success') : (DASH_EQ_TONES[item.status] || 'neutral')
+      return {
+        key: `eq-${item.id}`,
+        kind: 'equivalence',
+        kindLabel: 'Équivalence',
+        icon: 'swap',
+        title: item.program ? `${item.program.institution} · ${item.program.name}` : `Dossier n°${item.id}`,
+        subtitle: `Dossier n°${item.id}${item.origin_program ? ` · ${item.origin_program}` : ''}`,
+        statusLabel: item.decision_label || item.status_label || item.status,
+        tone,
+        detail: item.recognition_rate !== null && item.recognition_rate !== undefined ? `Pré-analyse : ${Math.round(item.recognition_rate * 100)} % de matières reconnues` : null,
+        view: 'equivalence',
+        date: item.updated_at || item.submitted_at,
+      }
+    }),
+  ]
+    .sort((a, b) => {
+      const ta = a.date ? new Date(a.date).getTime() : 0
+      const tb = b.date ? new Date(b.date).getTime() : 0
+      return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta)
+    })
+    .slice(0, 4)
+
+  let emptyReco
+  if (recommendationsResult.status === 'catalogue_empty') {
+    emptyReco = { title: 'Le catalogue arrive bientôt', text: 'Aucune formation n’est publiée pour le moment. Revenez prochainement pour découvrir les parcours disponibles.', action: 'Voir les programmes', view: 'programs' }
+  } else if (recommendationsResult.status === 'no_match') {
+    emptyReco = { title: 'Aucun parcours ne correspond encore', text: 'Vos critères actuels excluent toutes les formations publiées. Ajustez vos préférences pour élargir vos possibilités.', action: 'Ajuster mes préférences', view: 'profile' }
+  } else if (recommendationsResult.status === 'profile_required' || profileCompletion < 60) {
+    emptyReco = { title: 'Vos recommandations arrivent bientôt', text: 'Complétez votre profil pour découvrir les formations les plus compatibles avec votre projet.', action: 'Compléter mon profil', view: 'profile' }
+  } else {
+    emptyReco = { title: 'Explorez les formations disponibles', text: 'Parcourez le catalogue en attendant vos recommandations personnalisées.', action: 'Voir les programmes', view: 'programs' }
+  }
+
+  return (
+    <div className="dash-page">
+      <section className="dash-hero">
+        <span className="dash-hero-glow dash-hero-glow--one" aria-hidden="true" />
+        <span className="dash-hero-glow dash-hero-glow--two" aria-hidden="true" />
+        <div className="dash-hero-copy">
+          <span className="dash-hero-date"><DashIcon name="calendar" size={14} /> {todayLabel}</span>
+          <h2>{greeting}, <em>{firstName}</em> <span className="dash-wave" aria-hidden="true">✦</span></h2>
+          <p>{heroText}</p>
+          <div className="dash-hero-actions">
+            <button className="button primary large" onClick={() => setView(nextAction.view)}>
+              <DashIcon name={nextAction.icon} size={16} /> {nextAction.action} <DashIcon name="arrow" size={15} />
+            </button>
+            <button className="button ghost large" onClick={() => setView('programs')}>
+              <DashIcon name="grid" size={15} /> Explorer les programmes
+            </button>
+          </div>
+          <div className="dash-hero-meta">
+            <span><strong>{data.programs?.length || 0}</strong> formations publiées</span>
+            <i aria-hidden="true" />
+            <span><strong>{hasRecommendations ? recommendationCount : '—'}</strong> compatibilités</span>
+            <i aria-hidden="true" />
+            <span><strong>{applicationCount}</strong> candidature{applicationCount > 1 ? 's' : ''}</span>
+          </div>
+        </div>
+        <div className="dash-hero-side">
+          <div className="dash-progress-ring" style={{ '--progress': `${profileCompletion * 3.6}deg` }} role="img" aria-label={`Profil complété à ${profileCompletion}%`}>
+            <div className="dash-progress-ring-inner">
+              <strong>{profileCompletion}%</strong>
+              <span>profil complété</span>
+            </div>
+          </div>
+          <p>
+            {profileCompletion === 100
+              ? 'Votre profil est complet : vos recommandations sont précises.'
+              : `Encore ${profileChecks.length - completedChecks} information${profileChecks.length - completedChecks > 1 ? 's' : ''} pour affiner vos recommandations.`}
+          </p>
+          <button className="dash-hero-profile-link" onClick={() => setView('profile')}>
+            {profileCompletion === 100 ? 'Voir mon profil' : 'Compléter mon profil'} <DashIcon name="arrow" size={13} />
+          </button>
+        </div>
+      </section>
+
+      <section className="dash-stats" aria-label="Indicateurs clés">
+        {stats.map(stat => (
+          <button type="button" className={`dash-stat dash-stat--${stat.tone}`} key={stat.label} onClick={() => setView(stat.view)}>
+            <span className="dash-stat-icon"><DashIcon name={stat.icon} size={18} /></span>
+            <span className="dash-stat-body">
+              <span className="dash-stat-label">{stat.label}</span>
+              <strong>{stat.value}</strong>
+              <small>{stat.hint}</small>
+            </span>
+            <span className="dash-stat-arrow"><DashIcon name="arrow" size={14} /></span>
+          </button>
+        ))}
+      </section>
+
+      <div className="dash-main-grid">
+        <section className="dash-panel dash-journey">
+          <div className="dash-panel-head">
+            <div>
+              <p className="eyebrow">PARCOURS D’ADMISSION</p>
+              <h3>Votre progression</h3>
+            </div>
+            <div className="dash-journey-total"><strong>{journeyProgress}%</strong><span>global</span></div>
+          </div>
+          <div className="dash-progress-bar" role="progressbar" aria-valuenow={journeyProgress} aria-valuemin="0" aria-valuemax="100">
+            <span style={{ width: `${journeyProgress}%` }} />
+          </div>
+          <div className="dash-steps">
+            {steps.map(step => (
+              <button type="button" key={step.id} className={`dash-step dash-step--${step.state}`} onClick={() => setView(step.view)}>
+                <span className="dash-step-marker">{step.state === 'done' ? <DashIcon name="check" size={15} /> : `0${step.number}`}</span>
+                <span className="dash-step-copy">
+                  <span className="dash-step-top"><strong>{step.title}</strong><em>{step.caption}</em></span>
+                  <small>{step.detail}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className={`dash-next dash-next--${nextAction.tone}`}>
+          <span className="dash-next-orb"><DashIcon name={nextAction.icon} size={20} /></span>
+          <p className="eyebrow">{nextAction.eyebrow}</p>
+          <h3>{nextAction.title}</h3>
+          <p>{nextAction.text}</p>
+          <button className="dash-next-button" onClick={() => setView(nextAction.view)}>
+            {nextAction.action} <DashIcon name="arrow" size={15} />
+          </button>
+        </section>
+      </div>
+
+      <div className="dash-content-grid">
+        <div className="dash-column-main">
+          <section className="dash-panel dash-reco-panel">
+            <div className="dash-panel-head">
+              <div>
+                <p className="eyebrow">MEILLEURE COMPATIBILITÉ</p>
+                <h3>Votre parcours suggéré</h3>
+              </div>
+              <button className="dash-link" onClick={() => setView('orientation')}>Tout voir <DashIcon name="arrow" size={14} /></button>
+            </div>
+            {topRecommendation ? (
+              <div className="dash-reco">
+                <div className="dash-reco-score" style={{ '--score': `${Math.max(0, Math.min(100, topRecommendation.score || 0)) * 3.6}deg` }} aria-label={`Compatibilité ${topRecommendation.score}%`}>
+                  <div><strong>{topRecommendation.score}%</strong><span>match</span></div>
+                </div>
+                <div className="dash-reco-body">
+                  <div className="dash-reco-tags">
+                    <span className="tag">{topRecommendation.program.institution}</span>
+                    {topRecommendation.program.category && <span className="feature-pill">{topRecommendation.program.category}</span>}
+                  </div>
+                  <h4>{topRecommendation.program.name}</h4>
+                  <p>{topRecommendation.program.description || 'Un parcours aligné avec votre profil et votre projet professionnel.'}</p>
+                  <div className="dash-reco-facts">
+                    {topRecommendation.program.annual_tuition != null && <span>{topRecommendation.program.annual_tuition} DT/an</span>}
+                    {topRecommendation.program.duration_years && <span>{topRecommendation.program.duration_years} an{topRecommendation.program.duration_years > 1 ? 's' : ''}</span>}
+                    {topRecommendation.program.city && <span>{topRecommendation.program.city}</span>}
+                  </div>
+                  {(topRecommendation.matching_keywords || []).length > 0 && (
+                    <div className="keywords">
+                      {(topRecommendation.matching_keywords || []).slice(0, 4).map(word => <span key={word}>✓ {word}</span>)}
+                    </div>
+                  )}
+                  <div className="dash-reco-actions">
+                    <button className="button primary" onClick={() => setView('orientation')}>Voir mes recommandations <DashIcon name="arrow" size={14} /></button>
+                    <button className="button ghost" onClick={() => setView('application')}>Se préinscrire</button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="dash-reco-empty">
+                <span className="dash-reco-empty-icon"><DashIcon name="spark" size={22} /></span>
+                <div>
+                  <strong>{emptyReco.title}</strong>
+                  <p>{emptyReco.text}</p>
+                </div>
+                <button className="button primary" onClick={() => setView(emptyReco.view)}>{emptyReco.action}</button>
+              </div>
+            )}
+          </section>
+
+          <section className="dash-panel dash-activity-panel">
+            <div className="dash-panel-head">
+              <div>
+                <p className="eyebrow">EN UN COUP D’ŒIL</p>
+                <h3>Mes démarches</h3>
+              </div>
+              {activityItems.length > 0 && <button className="dash-link" onClick={() => setView('application')}>Tout gérer <DashIcon name="arrow" size={14} /></button>}
+            </div>
+            {activityItems.length > 0 ? (
+              <div className="dash-activity-list">
+                {activityItems.map(item => (
+                  <button type="button" className="dash-activity-item" key={item.key} onClick={() => setView(item.view)}>
+                    <span className={`dash-activity-icon dash-activity-icon--${item.kind}`}><DashIcon name={item.icon} size={17} /></span>
+                    <span className="dash-activity-main">
+                      <span className="dash-activity-kind">{item.kindLabel}</span>
+                      <strong>{item.title}</strong>
+                      <small>{item.subtitle}</small>
+                      {item.detail && <em>{item.detail}</em>}
+                    </span>
+                    <span className="dash-activity-side">
+                      {item.kind === 'application'
+                        ? <StatusBadge status={item.status} />
+                        : <span className={`status-badge status-${item.tone}`}>{item.statusLabel}</span>}
+                      <DashIcon name="arrow" size={15} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="dash-activity-empty">
+                <span><DashIcon name="doc" size={22} /></span>
+                <div>
+                  <strong>Aucune démarche en cours</strong>
+                  <p>Commencez par une préinscription ou une demande d’équivalence : vous suivrez ensuite leur avancement ici.</p>
+                </div>
+                <div className="dash-activity-empty-actions">
+                  <button className="button primary" onClick={() => setView('application')}>Nouvelle préinscription</button>
+                  <button className="button ghost" onClick={() => setView('equivalence')}>Demande d’équivalence</button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="dash-column-side">
+          <section className="dash-panel dash-profile-panel">
+            <div className="dash-panel-head">
+              <div>
+                <p className="eyebrow">MON PROFIL</p>
+                <h3>Informations clés</h3>
+              </div>
+              <span className="dash-panel-percent">{profileCompletion}%</span>
+            </div>
+            <ul className="dash-checklist">
+              {profileChecks.map(item => (
+                <li key={item.label} className={item.done ? 'done' : ''}>
+                  <span className="dash-check-dot">{item.done ? <DashIcon name="check" size={12} /> : ''}</span>
+                  <span>
+                    <strong>{item.label}</strong>
+                    <small>{item.done ? 'Renseigné' : item.hint}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {missingProfileLabels.length > 0 && (
+              <p className="dash-missing-note">Pour affiner l’orientation : <strong>{missingProfileLabels.join(', ')}</strong>.</p>
+            )}
+            <button className="button ghost wide" onClick={() => setView('profile')}>
+              {profileDone ? 'Modifier mon profil' : 'Compléter mon profil'} <DashIcon name="arrow" size={14} />
+            </button>
+          </section>
+
+          <section className="dash-panel dash-links-panel">
+            <div className="dash-panel-head">
+              <div>
+                <p className="eyebrow">ACCÈS RAPIDES</p>
+                <h3>Continuer</h3>
+              </div>
+            </div>
+            <div className="dash-quick-links">
+              <button type="button" onClick={() => setView('programs')}>
+                <span className="dash-link-icon dash-link-icon--violet"><DashIcon name="grid" size={17} /></span>
+                <span><strong>Programmes</strong><small>{data.programs?.length || 0} formations publiées</small></span>
+                <DashIcon name="arrow" size={14} />
+              </button>
+              <button type="button" onClick={() => setView('assistant')}>
+                <span className="dash-link-icon dash-link-icon--blue"><DashIcon name="chat" size={17} /></span>
+                <span><strong>Assistant IA</strong><small>Une question ? Posez-la ici</small></span>
+                <DashIcon name="arrow" size={14} />
+              </button>
+              <button type="button" onClick={() => setView('equivalence')}>
+                <span className="dash-link-icon dash-link-icon--teal"><DashIcon name="swap" size={17} /></span>
+                <span><strong>Équivalences</strong><small>{equivalenceCount ? `${equivalenceCount} demande${equivalenceCount > 1 ? 's' : ''}` : 'Faire reconnaître un parcours'}</small></span>
+                <DashIcon name="arrow" size={14} />
+              </button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function Programs({ programs, filieres, onApply }) {
+  const [query, setQuery] = useState('')
+  const [institution, setInstitution] = useState('all')
+
+  const programByName = new Map()
+  programs.forEach(program => programByName.set(program.name.trim().toLowerCase(), program))
+
+  const usedProgramIds = new Set()
+  const cards = filieres.map(filiere => {
+    const program = programByName.get(filiere.label.trim().toLowerCase()) || null
+    if (program) usedProgramIds.add(program.id)
+    const orientations = filiere.orientations || []
+    const options = filiere.options || []
+    const searchText = [
+      filiere.label,
+      filiere.description,
+      filiere.niveau,
+      filiere.etablissement,
+      ...orientations.flatMap(o => [o.label, ...(o.options || []).map(x => x.label)]),
+      ...options.map(x => x.label),
+      program?.description,
+      program?.category,
+    ].filter(Boolean).join(' ').toLowerCase()
+    return { key: `filiere-${filiere.id}`, filiere, program, orientations, options, searchText }
+  })
+  programs
+    .filter(program => !usedProgramIds.has(program.id))
+    .forEach(program => {
+      cards.push({
+        key: `program-${program.id}`,
+        filiere: null,
+        program,
+        orientations: [],
+        options: [],
+        searchText: [program.name, program.description, program.category, program.institution].filter(Boolean).join(' ').toLowerCase(),
+      })
+    })
+
+  const visibleCards = cards.filter(card => {
+    const cardInstitution = card.program?.institution || card.filiere?.etablissement
+    if (institution !== 'all' && cardInstitution !== institution) return false
+    const q = query.trim().toLowerCase()
+    return !q || card.searchText.includes(q)
+  })
+
+  const institutionsCount = new Set(
+    cards.map(card => card.program?.institution || card.filiere?.etablissement).filter(Boolean)
+  ).size
+
   return (
     <>
-      <div className="page-intro">
-        <p className="eyebrow">IIT × ISB</p>
-        <h2>Des formations qui ouvrent<br /><em>plusieurs chemins.</em></h2>
-        <p>Explorez les filières et programmes proposés par nos établissements partenaires.</p>
+      <div className="page-intro split programs-intro">
+        <div>
+          <p className="eyebrow">IIT × ISB × 2I2S × ISA</p>
+          <h2>Des formations qui ouvrent<br /><em>plusieurs chemins.</em></h2>
+          <p>Explorez les filières et programmes proposés par nos établissements partenaires.</p>
+        </div>
+        <div className="programs-stats" aria-label="Résumé du catalogue">
+          <div className="program-stat">
+            <span className="program-stat-num">01</span>
+            <div><strong>{filieres.length}</strong><small>Filières</small></div>
+          </div>
+          <div className="program-stat">
+            <span className="program-stat-num">02</span>
+            <div><strong>{programs.length}</strong><small>Formations publiées</small></div>
+          </div>
+          <div className="program-stat">
+            <span className="program-stat-num">03</span>
+            <div><strong>{institutionsCount || 2}</strong><small>Établissements</small></div>
+          </div>
+        </div>
       </div>
-      {filieres.length > 0 && (
-        <section className="filiere-section" aria-labelledby="filiere-section-title">
-          <div className="section-title">
-            <div>
-              <p className="eyebrow">PARCOURS DISPONIBLES</p>
-              <h3 id="filiere-section-title">Filières</h3>
+
+      <section aria-labelledby="programs-catalogue-title">
+        <div className="section-title programs-toolbar">
+          <div>
+            <p className="eyebrow">PARCOURS DISPONIBLES</p>
+            <h3 id="programs-catalogue-title">Catalogue des formations</h3>
+          </div>
+          <div className="programs-filters">
+            <label className="programs-search">
+              <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5" /><path d="m16.5 16.5-3.8-3.8" /></svg>
+              <input
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+                placeholder="Rechercher une filière, un parcours…"
+                aria-label="Rechercher dans le catalogue"
+              />
+            </label>
+            <div className="programs-institutions" role="group" aria-label="Filtrer par établissement">
+              {[['all', 'Tous'], ['IIT', 'IIT'], ['ISB', 'ISB'], ['2I2S', '2I2S'], ['ISA', 'ISA']].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={institution === value ? 'active' : ''}
+                  aria-pressed={institution === value}
+                  onClick={() => setInstitution(value)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="program-grid">
-            {filieres.map(filiere => (
-              <article className="filiere-card" key={filiere.id}>
-                <div className="program-top">
-                  <span className={`tag ${filiere.etablissement === 'ISB' ? 'orange' : ''}`}>
-                    {filiere.etablissement}
-                  </span>
-                  {filiere.niveau && <span className="filiere-level">{filiere.niveau}</span>}
-                </div>
-                <h3>{filiere.label}</h3>
-                {filiere.description && <p>{filiere.description}</p>}
-                <div className="filiere-paths">
-                  {(filiere.orientations || []).map(orientation => (
-                    <div className="filiere-orientation" key={orientation.id}>
-                      <strong>Orientation · {orientation.label}</strong>
-                      {orientation.options?.length > 0 && (
-                        <ul>
-                          {orientation.options.map(option => <li key={option.id}>{option.label}</li>)}
-                        </ul>
-                      )}
+        </div>
+
+        {visibleCards.length ? (
+          <div className="program-grid programs-grid">
+            {visibleCards.map(card => {
+              const { filiere, program } = card
+              const institutionLabel = program?.institution || filiere?.etablissement
+              const level = filiere?.niveau || program?.category
+              const title = filiere?.label || program?.name
+              const description = filiere?.description || program?.description
+              const optionCount = card.orientations.reduce((count, o) => count + (o.options?.length || 0), 0) + card.options.length
+              return (
+                <article className="program-card programs-card" key={card.key}>
+                  <div className="program-top">
+                    <span className={`tag ${institutionLabel === 'ISB' ? 'orange' : institutionLabel === '2I2S' ? 'teal' : institutionLabel === 'ISA' ? 'violet' : ''}`}>{institutionLabel}</span>
+                    {level && <span className="filiere-level">{level}</span>}
+                  </div>
+                  <h3>{title}</h3>
+                  <p className="programs-desc">{description || 'Un parcours conçu pour développer vos compétences et votre projet professionnel.'}</p>
+                  <div className="program-features-row">
+                    {program?.duration_years && <span className="feature-pill">{program.duration_years} an{program.duration_years > 1 ? 's' : ''}</span>}
+                    {program?.annual_tuition && <span className="feature-pill">{program.annual_tuition} DT/an</span>}
+                    {program?.city && <span className="feature-pill">{program.city}</span>}
+                    {program?.learning_style && <span className="feature-pill capitalize">{program.learning_style}</span>}
+                  </div>
+                  {(card.orientations.length > 0 || card.options.length > 0) && (
+                    <div className="programs-paths">
+                      {card.orientations.map(orientation => (
+                        <div className="programs-path" key={orientation.id}>
+                          <strong>{orientation.label}</strong>
+                          {orientation.options?.length > 0 && (
+                            <span>{orientation.options.map(option => option.label).join(' · ')}</span>
+                          )}
+                        </div>
+                      ))}
+                      {card.options.map(option => (
+                        <div className="programs-path" key={option.id}>
+                          <strong>{option.label}</strong>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                  {(filiere.options || []).map(option => (
-                    <div className="filiere-orientation" key={option.id}>
-                      <strong>Option · {option.label}</strong>
-                    </div>
-                  ))}
-                </div>
-              </article>
-            ))}
+                  )}
+                  <div className="program-meta programs-meta">
+                    <span>{optionCount ? `${optionCount} option${optionCount > 1 ? 's' : ''}` : program ? 'Formation publiée' : 'Filière ouverte'}</span>
+                    {onApply && (
+                      <button type="button" className="programs-apply" onClick={onApply}>
+                        Postuler →
+                      </button>
+                    )}
+                  </div>
+                </article>
+              )
+            })}
           </div>
-        </section>
-      )}
-      {programs.length > 0 && (
-        <section aria-labelledby="published-programs-title">
-          <div className="section-title">
-            <div>
-              <p className="eyebrow">FORMATIONS PUBLIÉES</p>
-              <h3 id="published-programs-title">Programmes</h3>
-            </div>
-          </div>
-          <div className="program-grid">
-            {programs.map(program => (
-              <article className="program-card" key={program.id}>
-                <div className="program-top">
-                  <span className={`tag ${program.institution === 'IIT' ? '' : 'orange'}`}>{program.institution}</span>
-                  <span className="arrow">↗</span>
-                </div>
-                <h3>{program.name}</h3>
-                <p>{program.description || 'Un parcours conçu pour développer vos compétences et votre projet professionnel.'}</p>
-                <div className="program-features-row">
-                  {program.annual_tuition && <span className="feature-pill">💰 {program.annual_tuition} DT/an</span>}
-                  {program.duration_years && <span className="feature-pill">⏱️ {program.duration_years} ans</span>}
-                  {program.city && <span className="feature-pill">📍 {program.city}</span>}
-                  {program.learning_style && <span className="feature-pill capitalize">🎓 {program.learning_style}</span>}
-                </div>
-                <div className="program-meta">
-                  <span>{program.category}</span>
-                  <span>→</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-      {!filieres.length && !programs.length && <Empty text="Aucune filière ou programme publié pour le moment." />}
+        ) : (
+          <Empty text={query || institution !== 'all' ? 'Aucun parcours ne correspond à votre recherche. Essayez un autre mot-clé ou établissement.' : 'Aucune filière ou programme publié pour le moment.'} />
+        )}
+      </section>
     </>
   )
 }
@@ -808,10 +1386,10 @@ function Orientation({ data, setView }) {
             <h3>{item.program.name}</h3>
             <p>{item.program.description}</p>
             <div className="program-features-row">
-              {item.program.annual_tuition != null && <span className="feature-pill">💰 {item.program.annual_tuition} DT/an</span>}
-              {item.program.duration_years && <span className="feature-pill">⏱️ {item.program.duration_years} ans</span>}
-              {item.program.city && <span className="feature-pill">📍 {item.program.city}</span>}
-              {item.program.learning_style && <span className="feature-pill capitalize">🎓 {item.program.learning_style}</span>}
+              {item.program.annual_tuition != null && <span className="feature-pill">{item.program.annual_tuition} DT/an</span>}
+              {item.program.duration_years && <span className="feature-pill">{item.program.duration_years} ans</span>}
+              {item.program.city && <span className="feature-pill">{item.program.city}</span>}
+              {item.program.learning_style && <span className="feature-pill capitalize">{item.program.learning_style}</span>}
             </div>
             <div className="score">
               <div className="score-ring"><strong>{item.score}%</strong></div>
@@ -851,81 +1429,6 @@ function Orientation({ data, setView }) {
   )
 }
 
-function Application({ data, setData }) {
-  const [selected, setSelected] = useState(data.programs[0]?.id || '')
-  const [phone, setPhone] = useState('')
-  const [message, setMessage] = useState('')
-  async function submit(event) {
-    event.preventDefault()
-    try {
-      const result = await api.apply(Number(selected), phone)
-      setData({ ...data, applications: [result, ...data.applications] })
-      setMessage('Votre candidature a bien été enregistrée.')
-    } catch (err) {
-      setMessage(err.message)
-    }
-  }
-  return (
-    <>
-      <div className="page-intro">
-        <p className="eyebrow">PRÉINSCRIPTION</p>
-        <h2>Construisez votre<br /><em>prochaine étape.</em></h2>
-        <p>Choisissez un programme pour commencer votre dossier. Vous pourrez compléter les informations ensuite.</p>
-      </div>
-      <div className="application-layout">
-        <form className="panel application-form" onSubmit={submit}>
-          <div className="form-step">
-            <span>01</span>
-            <div>
-              <h3>Votre programme</h3>
-              <p>Quel parcours souhaitez-vous explorer ?</p>
-            </div>
-          </div>
-          <label>
-            Formation
-            <select required value={selected} onChange={e => setSelected(e.target.value)}>
-              <option value="">Sélectionner une formation</option>
-              {data.programs.map(program => (
-                <option key={program.id} value={program.id}>{program.institution} · {program.name}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Téléphone
-            <input required value={phone} onChange={e => setPhone(e.target.value)} placeholder="+216 20 000 000" />
-          </label>
-          <label className="consent">
-            <input type="checkbox" required />
-            <span>J'accepte le traitement de mes données pour mon orientation et ma candidature.</span>
-          </label>
-          {message && <div className={message.includes('bien') ? 'success-box' : 'form-error'}>{message}</div>}
-          <button className="button primary wide">Enregistrer ma candidature →</button>
-        </form>
-        <aside className="application-aside">
-          <span className="aside-number">02</span>
-          <div className="application-illustration" aria-hidden="true">
-            <svg viewBox="0 0 160 112" role="presentation">
-              <path className="illustration-glow" d="M35 72c-14-10-15-29-2-39 8-6 18-7 27-3 6-17 29-22 42-10 9 8 11 20 7 30 16-2 30 10 30 26 0 15-12 27-27 27H55c-15 0-27-11-27-26 0-3 1-4 7-5Z" />
-              <rect className="illustration-paper" x="55" y="18" width="51" height="66" rx="5" />
-              <path className="illustration-line" d="M65 57h31M65 66h24" />
-              <circle className="illustration-avatar" cx="81" cy="37" r="8" />
-              <path className="illustration-check" d="m111 72 6 6 11-13" />
-            </svg>
-          </div>
-          <h3>Un dossier, étape par étape.</h3>
-          <p>Après cette première étape, vous pourrez renseigner votre profil, déposer vos documents et demander un rendez-vous.</p>
-          <div className="mini-steps">
-            <span className="active">✓</span>
-            <span>Profil</span>
-            <span>→</span>
-            <span>Documents</span>
-          </div>
-        </aside>
-      </div>
-    </>
-  )
-}
-
 function formatDuration(seconds) {
   if (seconds == null || Number.isNaN(Number(seconds))) return ''
   const total = Math.round(Number(seconds))
@@ -944,10 +1447,11 @@ function Assistant({ setView }) {
   const [historyError, setHistoryError] = useState('')
   const [expandedSources, setExpandedSources] = useState(null)
   const [messages, setMessages] = useState([
-    { sender: 'assistant', text: 'Bonjour ! Je suis votre assistant SmartCampus. Posez-moi vos questions sur les formations IIT/ISB ou sur votre projet professionnel.' },
+    { sender: 'assistant', text: 'Bonjour ! Je suis votre assistant SmartCampus. Posez-moi vos questions sur les formations IIT, ISB, 2I2S et ISA ou sur votre projet professionnel.' },
   ])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  const [thinkingSeconds, setThinkingSeconds] = useState(0)
   const [candidateProfile, setCandidateProfile] = useState(null)
   const [showScrollDown, setShowScrollDown] = useState(false)
   const messagesRef = useRef(null)
@@ -992,10 +1496,22 @@ function Assistant({ setView }) {
     }
   }, [messages, sending])
 
+  useEffect(() => {
+    if (!sending) {
+      setThinkingSeconds(0)
+      return undefined
+    }
+    const startedAt = Date.now()
+    const timer = setInterval(() => {
+      setThinkingSeconds((Date.now() - startedAt) / 1000)
+    }, 200)
+    return () => clearInterval(timer)
+  }, [sending])
+
   function startNewChat() {
     setConversationId(null)
     setMessages([
-      { sender: 'assistant', text: 'Bonjour ! Je suis votre assistant SmartCampus. Posez-moi vos questions sur les formations IIT/ISB ou sur votre projet professionnel.' },
+      { sender: 'assistant', text: 'Bonjour ! Je suis votre assistant SmartCampus. Posez-moi vos questions sur les formations IIT, ISB, 2I2S et ISA ou sur votre projet professionnel.' },
     ])
     setInput('')
     setExpandedSources(null)
@@ -1052,6 +1568,7 @@ function Assistant({ setView }) {
         generation_seconds: result.generation_seconds,
         sources: result.sources || [],
         mode: result.mode || 'rag',
+        action: result.action || null,
       }])
     } catch (err) {
       setMessages(current => [...current, { sender: 'assistant', text: err.message }])
@@ -1145,13 +1662,16 @@ function Assistant({ setView }) {
         <div className="messages-wrap">
           <div className="messages" ref={messagesRef}>
             {messages.map((message, i) => (
-            <div dir="auto" className={`message ${message.sender}`} key={i}>
-              <span>{message.sender === 'assistant' ? '✦' : 'Vous'}</span>
+            <div dir="auto" className={`message ${message.sender}${message.action ? ' has-action' : ''}`} key={i}>
+              <span>{message.sender === 'assistant' ? '✦' : <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="6" r="3" /><path d="M3.5 16a5.5 5.5 0 0 1 11 0" /></svg>}</span>
               <div>
                 <p>{message.text}</p>
+                {message.action && (
+                  <AssistantActionCard action={message.action} onNavigate={setView} />
+                )}
                 {message.sender === 'assistant' && (
                   <small>
-                    {({ rag_error: 'RAG indisponible', orientation: 'Catalogue des formations' })[message.mode] || 'Assistant SmartCampus'}
+                    {({ rag_error: 'RAG indisponible', orientation: 'Catalogue des formations', action: 'Démarche accompagnée' })[message.mode] || 'Assistant SmartCampus'}
                     {message.generation_seconds != null ? ` · Généré en ${formatDuration(message.generation_seconds)}` : ''}
                   </small>
                 )}
@@ -1186,7 +1706,13 @@ function Assistant({ setView }) {
             </div>
             ))}
             {historyLoading && !historyOpen && <div className="typing">Chargement de la conversation…</div>}
-            {sending && <div className="typing">L'assistant réfléchit en exploitant votre profil…</div>}
+            {sending && (
+              <div className="typing" role="status" aria-live="polite">
+                <span>Génération de la réponse en cours</span>
+                <span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>
+                <span className="typing-elapsed">· {formatDuration(thinkingSeconds)}</span>
+              </div>
+            )}
           </div>
           {showScrollDown && (
             <button
@@ -1203,8 +1729,10 @@ function Assistant({ setView }) {
         <div className="suggestions">
           {[
             orientationQuestion,
+            'Faire ma préinscription',
+            'Demander un rendez-vous',
+            'Où en est ma candidature ?',
             'Comparer prépa et licence',
-            'Quels sont les frais et conditions ?',
           ].map(suggestion => (
             <button key={suggestion} disabled={sending || historyLoading} onClick={() => send(suggestion)}>
               <span>✦</span> {suggestion}
@@ -1226,7 +1754,7 @@ function Assistant({ setView }) {
             <>
               <h3>Votre objectif professionnel</h3>
               <div className="assistant-goal-card">
-                <span className="goal-icon">🎯</span>
+                
                 <p className="goal-text">« {candidateProfile.goals} »</p>
               </div>
               <button

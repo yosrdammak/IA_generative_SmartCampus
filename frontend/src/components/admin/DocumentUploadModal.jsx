@@ -167,7 +167,7 @@ export default function DocumentUploadModal({ open, filieres = [], optionsBySlug
             className={`modal-tab${tab === 'file' ? ' active' : ''}`}
             onClick={() => setTab('file')}
           >
-            📄 Uploader un fichier
+            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 12V3m0 0L6 6m3-3 3 3" /><path d="M3 12v2.5A1.5 1.5 0 0 0 4.5 16h9A1.5 1.5 0 0 0 15 14.5V12" /></svg> Uploader un fichier
           </button>
           <button
             type="button"
@@ -176,7 +176,7 @@ export default function DocumentUploadModal({ open, filieres = [], optionsBySlug
             className={`modal-tab${tab === 'text' ? ' active' : ''}`}
             onClick={() => setTab('text')}
           >
-            ✍ Texte libre
+            <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m13 3 2 2-9.5 9.5-2.5.5.5-2.5L13 3Z" /></svg> Texte libre
           </button>
         </div>
 
@@ -261,7 +261,7 @@ export default function DocumentUploadModal({ open, filieres = [], optionsBySlug
                   aria-label="Zone de dépôt de fichier. Cliquez ou glissez un fichier ici."
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click() }}
                 >
-                  <div className="upload-zone-icon">📂</div>
+                  <div className="upload-zone-icon"><svg width="38" height="38" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 6a1 1 0 0 1 1-1h4l2 2h5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6Z" /></svg></div>
                   <div className="upload-zone-title">
                     {file ? file.name : 'Glissez un fichier ou cliquez pour parcourir'}
                   </div>
@@ -277,7 +277,7 @@ export default function DocumentUploadModal({ open, filieres = [], optionsBySlug
                 </div>
                 {file && (
                   <div className="upload-file-info">
-                    <span>📄</span>
+                    <span><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.5 2.5H5.5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-9Z" /><path d="M10.5 2.5v3h3" /></svg></span>
                     <span>{file.name}</span>
                     <span style={{ color: 'var(--muted)', fontSize: '0.75rem', marginLeft: 'auto' }}>
                       {(file.size / 1024 / 1024).toFixed(2)} MB
