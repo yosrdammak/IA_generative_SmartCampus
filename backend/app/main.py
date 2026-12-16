@@ -52,7 +52,17 @@ from .models import (
     Application,
     Quiz,
     Appointment,
+    EquivalenceRequest,
+    EquivalenceSubject,
 )
+from .preinscription import (
+    APPOINTMENT_STATUSES,
+    appointment_out,
+    application_out,
+    handle_candidate_action,
+    validate_scheduled_at,
+)
+from .programs_sync import sync_filiere_programs
 from .security import hash_password, verify_password, token, current_user, staff
 from .orientation import (
     answer_orientation_request,
@@ -61,7 +71,11 @@ from .orientation import (
     orientation_reply,
     rag_program_matches,
 )
-from .equivalence_api import router as equivalence_router
+from .equivalence_api import (
+    router as equivalence_router,
+    REQUEST_STATUS_LABELS as EQUIVALENCE_STATUS_LABELS,
+    DECISION_LABELS as EQUIVALENCE_DECISION_LABELS,
+)
 
 
 @asynccontextmanager
@@ -72,6 +86,9 @@ async def lifespan(app: FastAPI):
     if os.getenv("SEED_DEMO", "false").lower() == "true":
         with SessionLocal() as db:
             seed_demo(db)
+    with SessionLocal() as db:
+        if sync_filiere_programs(db):
+            db.commit()
     yield
  
 
@@ -139,16 +156,24 @@ CAMPUSES = [
 ]
 CITIES = ["Campus El Ons", "Campus Mharza", "Campus El OnsISB", "Sfax", "Tunis"]
 POPULAR_INTERESTS = [
-    {"id": "ai_data", "label": "Intelligence Artificielle & Data", "icon": "🤖"},
-    {"id": "software_web", "label": "Génie Logiciel & Web", "icon": "💻"},
-    {"id": "cybersecurity", "label": "Cybersécurité & Réseaux", "icon": "🔒"},
-    {"id": "cloud_devops", "label": "Cloud & DevOps", "icon": "☁️"},
-    {"id": "embedded_iot", "label": "Systèmes Embarqués & IoT", "icon": "⚙️"},
-    {"id": "management", "label": "Management & Entrepreneuriat", "icon": "📈"},
-    {"id": "finance", "label": "Finance & Banque", "icon": "📊"},
-    {"id": "marketing", "label": "Marketing Digital & Business", "icon": "🎯"},
-    {"id": "math_physics", "label": "Mathématiques & Sciences", "icon": "📐"},
-    {"id": "commerce", "label": "Commerce International", "icon": "🌐"},
+    {"id": "ai_data", "label": "Intelligence Artificielle & Data"},
+    {"id": "software_web", "label": "Génie Logiciel & Web"},
+    {"id": "cybersecurity", "label": "Cybersécurité & Réseaux"},
+    {"id": "cloud_devops", "label": "Cloud & DevOps"},
+    {"id": "embedded_iot", "label": "Systèmes Embarqués & IoT"},
+    {"id": "management", "label": "Management & Entrepreneuriat"},
+    {"id": "finance", "label": "Finance & Banque"},
+    {"id": "marketing", "label": "Marketing Digital & Business"},
+    {"id": "math_physics", "label": "Mathématiques & Sciences"},
+    {"id": "commerce", "label": "Commerce International"},
+    {"id": "architecture", "label": "Architecture & Design"},
+    {"id": "genie_civil", "label": "Génie Civil & Construction"},
+    {"id": "genie_mecanique", "label": "Génie Mécanique & Fabrication"},
+    {"id": "genie_industriel", "label": "Génie Industriel & Production"},
+    {"id": "genie_procedes", "label": "Génie des Procédés & Chimie"},
+    {"id": "sante_infirmier", "label": "Santé & Sciences Infirmières"},
+    {"id": "reseaux_systemes", "label": "Réseaux & Systèmes Informatiques"},
+    {"id": "technologies_innovation", "label": "Technologies & Innovation"},
 ]
 
 
@@ -185,6 +210,20 @@ class AnswersIn(InputModel):
 
 class AppointmentIn(InputModel):
     scheduled_at: datetime
+
+
+class RescheduleAppointmentIn(InputModel):
+    scheduled_at: datetime
+
+
+class AdminAppointmentIn(InputModel):
+    status: Literal["requested", "confirmed", "cancelled", "completed"]
+    scheduled_at: Optional[datetime] = None
+
+
+class RescheduleRequestIn(InputModel):
+    scheduled_at: datetime
+    note: Optional[str] = Field(default=None, max_length=500)
 
 
 def user_out(u):
@@ -231,17 +270,6 @@ def program_out(x):
     data["accepted_bac_sections"] = x.accepted_bac_sections or []
     data["key_subjects"] = x.key_subjects or []
     return data
-
-
-def application_out(a):
-    return {
-        "id": a.id,
-        "program_id": a.program_id,
-        "user_id": a.user_id,
-        "status": a.status,
-        "phone": a.phone,
-        "created_at": a.created_at.isoformat() if a.created_at else None,
-    }
 
 
 def owned(db, model, id, user, key="user_id"):
@@ -377,6 +405,8 @@ def google_auth(v: GoogleAuthIn, db: Session = Depends(get_db)):
 
 @app.get("/api/programs")
 def programs(db: Session = Depends(get_db)):
+    if sync_filiere_programs(db):
+        db.commit()
     return [
         program_out(x)
         for x in db.query(Program)
@@ -536,18 +566,55 @@ def apply(
         db.rollback()
         raise HTTPException(409, "Vous avez déjà candidaté à cette formation")
     db.refresh(a)
-    return application_out(a)
+    return application_out(a, pr)
 
 
 @app.get("/api/applications")
 def my_applications(u: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [
-        application_out(a)
-        for a in db.query(Application)
+    applications = (
+        db.query(Application)
         .filter_by(user_id=u.id)
         .order_by(Application.id.desc())
         .all()
+    )
+    if not applications:
+        return []
+    program_ids = {a.program_id for a in applications}
+    application_ids = [a.id for a in applications]
+    programs = {
+        p.id: p for p in db.query(Program).filter(Program.id.in_(program_ids)).all()
+    }
+    appointments = {
+        ap.application_id: ap
+        for ap in db.query(Appointment)
+        .filter(Appointment.application_id.in_(application_ids))
+        .all()
+    }
+    quizzes = {
+        q.application_id: q
+        for q in db.query(Quiz).filter(Quiz.application_id.in_(application_ids)).all()
+    }
+    return [
+        application_out(
+            a,
+            programs.get(a.program_id),
+            appointments.get(a.id),
+            quizzes.get(a.id),
+        )
+        for a in applications
     ]
+
+
+@app.get("/api/applications/{application_id}")
+def get_application(
+    application_id: int,
+    u: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    a = owned(db, Application, application_id, u)
+    appointment = db.query(Appointment).filter_by(application_id=a.id).first()
+    quiz = db.query(Quiz).filter_by(application_id=a.id).first()
+    return application_out(a, db.get(Program, a.program_id), appointment, quiz)
 
 
 # Illustrative quiz only: never present it as an official IIT/ISB assessment.
@@ -586,7 +653,9 @@ def create_quiz(
         "questions": [
             {"question": x["question"], "options": x["options"]} for x in q.questions
         ],
+        "total": len(q.questions),
         "score": q.score,
+        "submitted": q.score is not None,
     }
 
 
@@ -626,42 +695,412 @@ def request_appointment(
     db: Session = Depends(get_db),
 ):
     owned(db, Application, application_id, u)
-    when = v.scheduled_at
-    if when.tzinfo is None:
-        raise HTTPException(422, "Fuseau horaire obligatoire")
-    if when <= datetime.now(timezone.utc):
-        raise HTTPException(422, "Date future requise")
-    if db.query(Appointment).filter_by(application_id=application_id).first():
+    when = validate_scheduled_at(v.scheduled_at)
+    ap = db.query(Appointment).filter_by(application_id=application_id).first()
+    if ap and ap.status != "cancelled":
         raise HTTPException(409, "Rendez-vous déjà demandé")
-    ap = Appointment(
-        application_id=application_id, scheduled_at=when, status="requested"
-    )
-    db.add(ap)
+    if ap:
+        ap.scheduled_at = when
+        ap.status = "requested"
+        ap.proposed_at = None
+        ap.reschedule_note = ""
+    else:
+        ap = Appointment(
+            application_id=application_id, scheduled_at=when, status="requested"
+        )
+        db.add(ap)
     db.commit()
     db.refresh(ap)
     return {
-        "id": ap.id,
-        "status": ap.status,
-        "scheduled_at": ap.scheduled_at.isoformat(),
+        **appointment_out(ap),
         "note": "Demande uniquement; aucun créneau officiel réservé.",
+    }
+
+
+@app.put("/api/applications/{application_id}/appointment")
+def reschedule_appointment(
+    application_id: int,
+    v: RescheduleAppointmentIn,
+    u: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    owned(db, Application, application_id, u)
+    ap = db.query(Appointment).filter_by(application_id=application_id).first()
+    if ap is None or ap.status == "cancelled":
+        raise HTTPException(404, "Aucun rendez-vous actif à reporter")
+    if ap.status == "completed":
+        raise HTTPException(409, "Rendez-vous déjà terminé")
+    when = validate_scheduled_at(v.scheduled_at)
+    ap.scheduled_at = when
+    ap.status = "requested"
+    ap.proposed_at = None
+    ap.reschedule_note = ""
+    db.commit()
+    db.refresh(ap)
+    return appointment_out(ap)
+
+
+@app.post("/api/applications/{application_id}/appointment/accept-proposal")
+def accept_appointment_proposal(
+    application_id: int,
+    u: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    owned(db, Application, application_id, u)
+    ap = db.query(Appointment).filter_by(application_id=application_id).first()
+    if ap is None or ap.proposed_at is None:
+        raise HTTPException(404, "Aucune proposition de créneau à accepter")
+    if ap.status in ("cancelled", "completed"):
+        raise HTTPException(409, "Ce rendez-vous ne peut plus être modifié")
+    ap.scheduled_at = ap.proposed_at
+    ap.proposed_at = None
+    ap.reschedule_note = ""
+    ap.status = "confirmed"
+    db.commit()
+    db.refresh(ap)
+    return appointment_out(ap)
+
+
+@app.delete("/api/applications/{application_id}/appointment")
+def cancel_appointment(
+    application_id: int,
+    u: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    owned(db, Application, application_id, u)
+    ap = db.query(Appointment).filter_by(application_id=application_id).first()
+    if ap is None:
+        raise HTTPException(404, "Aucun rendez-vous à annuler")
+    if ap.status == "completed":
+        raise HTTPException(409, "Rendez-vous déjà terminé")
+    if ap.status != "cancelled":
+        ap.status = "cancelled"
+        ap.proposed_at = None
+        ap.reschedule_note = ""
+        db.commit()
+        db.refresh(ap)
+    return appointment_out(ap)
+
+
+def _staff_appointment_query(db: Session, u: User):
+    query = (
+        db.query(Appointment, Application, Program)
+        .join(Application, Appointment.application_id == Application.id)
+        .join(Program, Application.program_id == Program.id)
+    )
+    if u.role in ("academic_iit", "academic_isb"):
+        institution = "IIT" if u.role == "academic_iit" else "ISB"
+        query = query.filter(Program.institution == institution)
+    return query
+
+
+def _admin_appointment_out(
+    appointment: Appointment,
+    application: Application,
+    program: Program,
+    candidate: Optional[User] = None,
+) -> dict:
+    return {
+        **appointment_out(appointment),
+        "application_status": application.status,
+        "phone": application.phone,
+        "program": {
+            "id": program.id,
+            "name": program.name,
+            "institution": program.institution,
+        },
+        "candidate": {
+            "id": application.user_id,
+            "full_name": candidate.full_name if candidate else None,
+            "email": candidate.email if candidate else None,
+        },
+    }
+
+
+@app.get("/api/admin/appointments")
+def admin_appointments(
+    status: Optional[str] = None,
+    u: User = Depends(staff),
+    db: Session = Depends(get_db),
+):
+    if status is not None and status not in APPOINTMENT_STATUSES:
+        raise HTTPException(422, "Statut de rendez-vous invalide")
+    rows = _staff_appointment_query(db, u).order_by(Appointment.scheduled_at).all()
+    user_ids = {application.user_id for _ap, application, _program in rows}
+    users = (
+        {user.id: user for user in db.query(User).filter(User.id.in_(user_ids)).all()}
+        if user_ids
+        else {}
+    )
+    items = [
+        _admin_appointment_out(
+            appointment, application, program, users.get(application.user_id)
+        )
+        for appointment, application, program in rows
+    ]
+    if status is not None:
+        items = [item for item in items if item["status"] == status]
+    return items
+
+
+@app.put("/api/admin/appointments/{appointment_id}")
+def update_admin_appointment(
+    appointment_id: int,
+    v: AdminAppointmentIn,
+    u: User = Depends(staff),
+    db: Session = Depends(get_db),
+):
+    row = (
+        db.query(Appointment, Application, Program)
+        .join(Application, Appointment.application_id == Application.id)
+        .join(Program, Application.program_id == Program.id)
+        .filter(Appointment.id == appointment_id)
+        .first()
+    )
+    if row is None:
+        raise HTTPException(404, "Rendez-vous introuvable")
+    appointment, application, program = row
+    if u.role in ("academic_iit", "academic_isb"):
+        expected = "IIT" if u.role == "academic_iit" else "ISB"
+        if program.institution != expected:
+            raise HTTPException(403, "Accès refusé à ce rendez-vous")
+    if v.status not in APPOINTMENT_STATUSES:
+        raise HTTPException(422, "Statut de rendez-vous invalide")
+    if v.scheduled_at is not None:
+        appointment.scheduled_at = validate_scheduled_at(v.scheduled_at)
+        appointment.proposed_at = None
+        appointment.reschedule_note = ""
+    if v.status == "confirmed":
+        # Confirmer un rendez-vous avec une proposition en attente valide le créneau proposé.
+        if appointment.proposed_at is not None and v.scheduled_at is None:
+            appointment.scheduled_at = appointment.proposed_at
+        appointment.proposed_at = None
+        appointment.reschedule_note = ""
+    elif v.status in ("cancelled", "completed"):
+        appointment.proposed_at = None
+        appointment.reschedule_note = ""
+    appointment.status = v.status
+    db.commit()
+    db.refresh(appointment)
+    return _admin_appointment_out(
+        appointment, application, program, db.get(User, application.user_id)
+    )
+
+
+@app.put("/api/admin/appointments/{appointment_id}/reschedule")
+def admin_propose_reschedule(
+    appointment_id: int,
+    v: RescheduleRequestIn,
+    u: User = Depends(staff),
+    db: Session = Depends(get_db),
+):
+    row = (
+        db.query(Appointment, Application, Program)
+        .join(Application, Appointment.application_id == Application.id)
+        .join(Program, Application.program_id == Program.id)
+        .filter(Appointment.id == appointment_id)
+        .first()
+    )
+    if row is None:
+        raise HTTPException(404, "Rendez-vous introuvable")
+    appointment, application, program = row
+    if u.role in ("academic_iit", "academic_isb"):
+        expected = "IIT" if u.role == "academic_iit" else "ISB"
+        if program.institution != expected:
+            raise HTTPException(403, "Accès refusé à ce rendez-vous")
+    if appointment.status in ("cancelled", "completed"):
+        raise HTTPException(409, "Ce rendez-vous ne peut plus être modifié")
+    appointment.proposed_at = validate_scheduled_at(v.scheduled_at)
+    appointment.reschedule_note = (v.note or "").strip()
+    db.commit()
+    db.refresh(appointment)
+    return _admin_appointment_out(
+        appointment, application, program, db.get(User, application.user_id)
+    )
+
+
+def _iso_dt(value):
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
+
+
+def _equivalence_summary(db: Session, req: EquivalenceRequest) -> dict:
+    program = db.get(Program, req.program_id)
+    summary = req.analysis_summary or {}
+    return {
+        "id": req.id,
+        "status": req.status,
+        "status_label": EQUIVALENCE_STATUS_LABELS.get(req.status, req.status),
+        "decision": req.decision,
+        "decision_label": EQUIVALENCE_DECISION_LABELS.get(req.decision)
+        if req.decision
+        else None,
+        "decision_comment": req.decision_comment or "",
+        "admitted_level": req.admitted_level or "",
+        "program": {
+            "id": program.id,
+            "name": program.name,
+            "institution": program.institution,
+        }
+        if program
+        else None,
+        "origin_institution": req.origin_institution,
+        "origin_program": req.origin_program,
+        "origin_country": req.origin_country or "",
+        "origin_level": req.origin_level or "",
+        "requested_level": req.requested_level or "",
+        "subject_count": db.query(EquivalenceSubject)
+        .filter_by(request_id=req.id)
+        .count(),
+        "recognition_rate": summary.get("recognition_rate"),
+        "submitted_at": _iso_dt(req.submitted_at),
+        "created_at": _iso_dt(req.created_at),
+        "updated_at": _iso_dt(req.updated_at),
+    }
+
+
+def _profile_out(profile: Optional[Profile]) -> Optional[dict]:
+    if profile is None:
+        return None
+    data = {k: getattr(profile, k) for k in PROFILE_FIELDS}
+    data["subject_grades"] = profile.subject_grades or {}
+    return data
+
+
+def _scoped_application_row(db: Session, u: User, application_id: int):
+    row = (
+        db.query(Application, Program)
+        .join(Program, Application.program_id == Program.id)
+        .filter(Application.id == application_id)
+        .first()
+    )
+    if row is None:
+        raise HTTPException(404, "Candidature introuvable")
+    application, program = row
+    if u.role in ("academic_iit", "academic_isb"):
+        expected = "IIT" if u.role == "academic_iit" else "ISB"
+        if program.institution != expected:
+            raise HTTPException(403, "Accès refusé à cette candidature")
+    return application, program
+
+
+@app.get("/api/admin/applications/{application_id}")
+def admin_application_detail(
+    application_id: int,
+    u: User = Depends(staff),
+    db: Session = Depends(get_db),
+):
+    application, program = _scoped_application_row(db, u, application_id)
+    appointment = db.query(Appointment).filter_by(application_id=application.id).first()
+    quiz = db.query(Quiz).filter_by(application_id=application.id).first()
+    candidate = db.get(User, application.user_id)
+    profile = db.query(Profile).filter_by(user_id=application.user_id).first()
+    eq_query = db.query(EquivalenceRequest).filter_by(user_id=application.user_id)
+    if u.role in ("academic_iit", "academic_isb"):
+        expected = "IIT" if u.role == "academic_iit" else "ISB"
+        eq_query = eq_query.join(
+            Program, EquivalenceRequest.program_id == Program.id
+        ).filter(Program.institution == expected)
+    equivalence_requests = eq_query.order_by(EquivalenceRequest.id.desc()).all()
+    return {
+        **application_out(application, program, appointment, quiz),
+        "candidate": {
+            "id": candidate.id,
+            "full_name": candidate.full_name,
+            "email": candidate.email,
+            "created_at": _iso_dt(candidate.created_at),
+        }
+        if candidate
+        else None,
+        "profile": _profile_out(profile),
+        "equivalence_requests": [
+            _equivalence_summary(db, req) for req in equivalence_requests
+        ],
     }
 
 
 @app.get("/api/dashboard")
 def dashboard(u: User = Depends(staff), db: Session = Depends(get_db)):
-    query = db.query(Application)
+    query = db.query(Application, Program).join(
+        Program, Application.program_id == Program.id
+    )
     if u.role in ("academic_iit", "academic_isb"):
         institution = "IIT" if u.role == "academic_iit" else "ISB"
-        query = query.join(Program, Application.program_id == Program.id).filter(
-            Program.institution == institution
+        query = query.filter(Program.institution == institution)
+    rows = query.order_by(Application.id.desc()).all()
+    application_ids = [application.id for application, _program in rows]
+    user_ids = {application.user_id for application, _program in rows}
+    appointments = (
+        {
+            ap.application_id: ap
+            for ap in db.query(Appointment)
+            .filter(Appointment.application_id.in_(application_ids))
+            .all()
+        }
+        if application_ids
+        else {}
+    )
+    quizzes = (
+        {
+            q.application_id: q
+            for q in db.query(Quiz)
+            .filter(Quiz.application_id.in_(application_ids))
+            .all()
+        }
+        if application_ids
+        else {}
+    )
+    equivalence_by_user: dict[int, list[dict]] = {}
+    if user_ids:
+        eq_query = db.query(EquivalenceRequest).filter(
+            EquivalenceRequest.user_id.in_(user_ids)
         )
-    apps = query.order_by(Application.id.desc()).all()
+        if u.role in ("academic_iit", "academic_isb"):
+            expected = "IIT" if u.role == "academic_iit" else "ISB"
+            eq_query = eq_query.join(
+                Program, EquivalenceRequest.program_id == Program.id
+            ).filter(Program.institution == expected)
+        for req in eq_query.order_by(EquivalenceRequest.id.desc()).all():
+            equivalence_by_user.setdefault(req.user_id, []).append(
+                _equivalence_summary(db, req)
+            )
+    users = (
+        {user.id: user for user in db.query(User).filter(User.id.in_(user_ids)).all()}
+        if user_ids
+        else {}
+    )
+    items = []
+    for application, program in rows:
+        item = application_out(
+            application,
+            program,
+            appointments.get(application.id),
+            quizzes.get(application.id),
+        )
+        candidate = users.get(application.user_id)
+        item["candidate_name"] = candidate.full_name if candidate else None
+        item["candidate_email"] = candidate.email if candidate else None
+        item["equivalence_requests"] = equivalence_by_user.get(
+            application.user_id, []
+        )
+        items.append(item)
+    appointment_statuses = {}
+    for appointment in appointments.values():
+        appointment_statuses[appointment.status] = (
+            appointment_statuses.get(appointment.status, 0) + 1
+        )
     return {
-        "applications": [application_out(a) for a in apps],
-        "total_applications": len(apps),
+        "applications": items,
+        "total_applications": len(items),
         "status_counts": {
-            s: sum(a.status == s for a in apps) for s in set(a.status for a in apps)
+            s: sum(application.status == s for application, _program in rows)
+            for s in set(application.status for application, _program in rows)
         },
+        "total_appointments": len(appointments),
+        "appointment_counts": appointment_statuses,
     }
 
 
@@ -695,6 +1134,8 @@ def can_manage_program(u, institution):
 
 @app.get("/api/admin/programs")
 def admin_programs(u: User = Depends(staff), db: Session = Depends(get_db)):
+    if sync_filiere_programs(db):
+        db.commit()
     query = db.query(Program)
     if u.role in ("academic_iit", "academic_isb"):
         query = query.filter_by(institution=u.role.split("_")[1].upper())
@@ -857,7 +1298,21 @@ def rag_chat(
 
     profile = ensure_profile(db, u)
     t0 = time.perf_counter()
-    result = _answer_candidate_question(db, profile, c, v.message)
+    history_rows: list[tuple[str, str]] = []
+    if c.id is not None:
+        recent = (
+            db.query(Message.sender, Message.text)
+            .filter_by(conversation_id=c.id)
+            .order_by(Message.id.desc())
+            .limit(HISTORY_MESSAGES)
+            .all()
+        )
+        history_rows = [(sender, text) for sender, text in reversed(recent)]
+    action_result = handle_candidate_action(db, u, v.message, history_rows)
+    if action_result is not None:
+        result = action_result
+    else:
+        result = _answer_candidate_question(db, profile, c, v.message)
     gen_sec = round(time.perf_counter() - t0, 1)
 
     # Sauvegarder dans la conversation
@@ -881,6 +1336,7 @@ def rag_chat(
         "sources": result["sources"],
         "steps": result.get("steps", []),
         "mode": result["mode"],
+        "action": result.get("action"),
         "generation_seconds": gen_sec,
     }
 
@@ -1282,13 +1738,15 @@ def get_filiere(filiere_id: int, u: User = Depends(staff), db: Session = Depends
 
 @app.post("/api/admin/filieres", status_code=201)
 def create_filiere(v: FiliereIn, u: User = Depends(staff), db: Session = Depends(get_db)):
-    """Crée une nouvelle filière."""
+    """Crée une nouvelle filière et le programme publié correspondant."""
     if u.role not in ("admin", "direction"):
         raise HTTPException(403, "Réservé aux administrateurs")
     if db.query(Filiere).filter_by(slug=v.slug).first():
         raise HTTPException(409, "Une filière avec ce slug existe déjà")
     f = Filiere(**v.model_dump())
     db.add(f)
+    db.flush()
+    sync_filiere_programs(db)
     db.commit()
     db.refresh(f)
     return _filiere_out(f, db)
@@ -1299,7 +1757,7 @@ def update_filiere(
     filiere_id: int, v: FiliereIn,
     u: User = Depends(staff), db: Session = Depends(get_db)
 ):
-    """Met à jour une filière."""
+    """Met à jour une filière et le programme publié correspondant."""
     if u.role not in ("admin", "direction"):
         raise HTTPException(403, "Réservé aux administrateurs")
     f = db.get(Filiere, filiere_id)
@@ -1310,7 +1768,10 @@ def update_filiere(
         raise HTTPException(409, "Slug déjà utilisé")
     for field, value in v.model_dump().items():
         setattr(f, field, value)
+    db.flush()
+    sync_filiere_programs(db)
     db.commit()
+    db.refresh(f)
     return _filiere_out(f, db)
 
 
@@ -1346,6 +1807,22 @@ def delete_filiere(
                 path.unlink()
         db.query(RagDocument).filter_by(filiere_id=f.id).delete()
         db.query(FiliereOption).filter_by(filiere_id=f.id).delete()
+    linked_program = db.query(Program).filter_by(filiere_id=f.id).first()
+    if linked_program is not None:
+        in_use = (
+            db.query(Application.id)
+            .filter_by(program_id=linked_program.id)
+            .first()
+            or db.query(EquivalenceRequest.id)
+            .filter_by(program_id=linked_program.id)
+            .first()
+        )
+        if in_use:
+            # Conserve l'historique des dossiers mais retire la formation des listes.
+            linked_program.filiere_id = None
+            linked_program.published = False
+        else:
+            db.delete(linked_program)
     db.delete(f)
     db.commit()
 

@@ -32,6 +32,14 @@ class User(Base):
 class Program(Base):
     __tablename__ = "programs"
     id = Column(Integer, primary_key=True)
+    # Lien vers la filière gérée par l'administration (dropdowns candidature/équivalence).
+    filiere_id = Column(
+        Integer,
+        ForeignKey("filieres.id", ondelete="SET NULL"),
+        nullable=True,
+        unique=True,
+        index=True,
+    )
     name = Column(String(200), nullable=False)
     institution = Column(String(10), nullable=False)
     category = Column(String(80), nullable=False)
@@ -127,6 +135,9 @@ class Appointment(Base):
     )
     scheduled_at = Column(DateTime(timezone=True), nullable=False)
     status = Column(String(35), default="requested")
+    # Proposition de changement de créneau faite par l'administration (SA-73+)
+    proposed_at = Column(DateTime(timezone=True), nullable=True)
+    reschedule_note = Column(Text, nullable=True)
 
 
 # ---------------------------------------------------------------------------
