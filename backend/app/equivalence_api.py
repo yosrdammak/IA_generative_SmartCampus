@@ -443,6 +443,10 @@ def _published_program(db: Session, program_id: int) -> Program:
 @router.get("/api/equivalences/programs")
 def equivalence_programs(u: User = Depends(current_user), db: Session = Depends(get_db)):
     """Formations publiées et leur référentiel (base de comparaison visible du candidat)."""
+    from .programs_sync import sync_filiere_programs
+
+    if sync_filiere_programs(db):
+        db.commit()
     out = []
     for program in db.query(Program).filter_by(published=True).order_by(Program.name).all():
         curriculum = _curriculum(db, program.id)

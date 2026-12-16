@@ -61,7 +61,7 @@ function RequestTable({ addToast, onOpen }) {
             <tbody>
               {items.map(item => (
                 <tr key={item.id}>
-                  <td><button className="eq-link" style={{ marginTop: 0 }} onClick={() => onOpen(item.id)}>#{item.id}</button></td>
+                  <td><button className="eq-link" style={{ marginTop: 0 }} onClick={() => onOpen(item.id)}>{item.id}</button></td>
                   <td>
                     <strong>{item.candidate?.full_name}</strong>
                     <span className="eq-muted eq-small">{item.candidate?.email}</span>

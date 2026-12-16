@@ -173,6 +173,7 @@ function Editor({ request, programs, onSaved, onBack }) {
   const [message, setMessage] = useState(null)
   const [showCurriculum, setShowCurriculum] = useState(false)
   const program = programs.find(p => String(p.id) === String(form.program_id))
+  const curriculumMissing = Boolean(program) && !program.curriculum_available
   const set = (key, value) => setForm(prev => ({ ...prev, [key]: value }))
 
   async function save() {
@@ -231,12 +232,31 @@ function Editor({ request, programs, onSaved, onBack }) {
   if (submitted) return <RequestDetail request={current} onBack={onBack} message={message} />
 
   return (
-    <form className="eq-page" onSubmit={handleSave}>
-      <button type="button" className="eq-back" onClick={onBack}>← Mes demandes</button>
-      <div className="page-intro">
-        <p className="eyebrow">{current ? `DOSSIER N°${current.id} · BROUILLON` : 'NOUVELLE DEMANDE'}</p>
-        <h2>Votre demande<br /><em>d'équivalence.</em></h2>
-      </div>
+    <form className="eq-page eq-page--editor" onSubmit={handleSave}>
+      <header className="eq-hero">
+        <div className="eq-hero-top">
+          <button type="button" className="eq-back" onClick={onBack}>
+            <span aria-hidden="true">←</span> Mes demandes
+          </button>
+          <span className="eq-hero-status">{current ? `Dossier n°${current.id}` : 'Nouveau dossier'}</span>
+        </div>
+        <div className="eq-hero-body">
+          <div className="eq-hero-copy">
+            <p className="eyebrow">ÉQUIVALENCE ACADÉMIQUE</p>
+            <h2>Votre demande d'équivalence</h2>
+            <p>
+              Renseignez la formation visée et les matières que vous avez suivies.
+              La pré-analyse vous donnera un aperçu des correspondances avant l'examen de votre dossier.
+            </p>
+          </div>
+          <ol className="eq-hero-steps" aria-label="Étapes de la demande">
+            <li><span>01</span><div><strong>Formation visée</strong><small>Programme et niveau</small></div></li>
+            <li><span>02</span><div><strong>Parcours d'origine</strong><small>Établissement fréquenté</small></div></li>
+            <li><span>03</span><div><strong>Matières suivies</strong><small>Notes, crédits et contenu</small></div></li>
+            <li><span>04</span><div><strong>Justificatifs</strong><small>Relevé et consentement</small></div></li>
+          </ol>
+        </div>
+      </header>
 
       <section className="eq-card">
         <div className="eq-card-head">
@@ -249,7 +269,7 @@ function Editor({ request, programs, onSaved, onBack }) {
             <select required value={form.program_id} onChange={e => set('program_id', e.target.value)}>
               <option value="">Sélectionner une formation</option>
               {programs.map(p => (
-                <option key={p.id} value={p.id} disabled={!p.curriculum_available}>
+                <option key={p.id} value={p.id}>
                   {p.institution} · {p.name}{p.curriculum_available ? '' : ' (programme bientôt disponible)'}
                 </option>
               ))}
@@ -260,6 +280,13 @@ function Editor({ request, programs, onSaved, onBack }) {
             <input value={form.requested_level} onChange={e => set('requested_level', e.target.value)} placeholder="ex. 2e année" maxLength={80} />
           </label>
         </div>
+        {curriculumMissing && (
+          <div className="eq-notice" style={{ marginTop: 12 }} role="status">
+            Le référentiel des matières de cette formation n'a pas encore été défini par l'administration.
+            Vous pouvez enregistrer votre brouillon, mais la pré-analyse et la soumission seront disponibles
+            dès que l'administration aura ajouté les matières de cette formation.
+          </div>
+        )}
         {program?.curriculum_available && (
           <div style={{ marginTop: 12 }}>
             <button type="button" className="eq-link" onClick={() => setShowCurriculum(!showCurriculum)} aria-expanded={showCurriculum}>
@@ -323,11 +350,11 @@ function Editor({ request, programs, onSaved, onBack }) {
 
       <div className="eq-row">
         <button type="submit" className="button ghost" disabled={busy !== ''}>{busy === 'save' ? 'Enregistrement…' : 'Enregistrer le brouillon'}</button>
-        <button type="button" className="button ghost" onClick={handleAnalyze} disabled={busy !== '' || !form.program_id}>
+        <button type="button" className="button ghost" onClick={handleAnalyze} disabled={busy !== '' || !form.program_id || curriculumMissing}>
           {busy === 'analyze' ? 'Analyse en cours…' : 'Lancer la pré-analyse'}
         </button>
         <span className="eq-spacer" />
-        <button type="button" className="button primary" onClick={handleSubmit} disabled={busy !== '' || !form.consent || !form.program_id}>
+        <button type="button" className="button primary" onClick={handleSubmit} disabled={busy !== '' || !form.consent || !form.program_id || curriculumMissing}>
           {busy === 'submit' ? 'Envoi…' : 'Soumettre le dossier →'}
         </button>
       </div>
