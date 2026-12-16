@@ -344,5 +344,5 @@ def test_factual_follow_up_is_rewritten_before_routing_without_profile_in_prompt
     agent._generate(state | {"personalized": True})
     assert "Budget privé de test" in prompts[3]
     assert "Formation privée de test" in prompts[3]
-    assert "Points forts" in prompts[3]
+    assert "Atout principal" in prompts[3]
     assert "ne te replie pas" in prompts[3]

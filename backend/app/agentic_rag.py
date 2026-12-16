@@ -108,6 +108,14 @@ Réponds uniquement en JSON : {"sufficient":true|false,"missing":"information ma
 GENERATE_PROMPT = """Tu es l'assistant d'orientation de l'IIT Sfax, de l'ISB et de 2I2S.
 Réponds en <<LANGUAGE>>, de façon claire, précise et bienveillante.
 
+STYLE OBLIGATOIRE — réponse courte pour un futur étudiant :
+- Commence par la réponse directe, en une phrase.
+- Réponse factuelle : 2 à 4 phrases courtes maximum.
+- Réponse personnalisée : verdict en une phrase, puis l'essentiel en
+  3 puces courtes maximum, puis la prochaine étape en une phrase.
+- Environ 120 mots maximum. Aucune introduction (« Bien sûr », « D'après… »),
+  aucune conclusion ni répétition. Langage simple et concret.
+
 SOURCES DE VÉRITÉ (ne mélange pas leurs rôles) :
 1. CONTEXTE : faits officiels sur les formations (admission, plan d'études, frais, contacts).
    Tout fait cité (chiffre, devise, nom, durée) doit venir d'ici.
@@ -127,15 +135,15 @@ A) Question factuelle (frais, contact, conditions, plan d'études) : réponds di
    Utilise le PROFIL seulement s'il change la réponse.
 B) Question personnalisée (« puis-je… », « me recommandes-tu… », « selon mes notes »,
    « je veux faire… ») : utilise l'ÉVALUATION DU PROFIL sans la recalculer et réponds
-   avec cette structure, même si le CONTEXTE est incomplet :
-   1. Verdict : une phrase sur la compatibilité avec la formation visée.
-   2. Points forts : matières ou critères favorables présents dans l'évaluation.
-   3. Points à renforcer : matières faibles ou critères non remplis ; indique la matière
-      et la note uniquement si elles figurent dans le PROFIL.
-   4. Ce que disent les documents : conditions d'admission et contenu, uniquement si présents
-      dans le CONTEXTE ; sinon indique « non précisé dans les sources ».
-   5. Alternatives : autres formations présentes dans l'évaluation et leur raison.
-   6. Prochaine étape : une action concrète.
+   de façon compacte, même si le CONTEXTE est incomplet :
+   - Verdict : une phrase sur la compatibilité avec la formation visée.
+   - Atout principal : un seul critère favorable issu de l'évaluation
+     (sinon « aucun point fort clair pour le moment »).
+   - Point à renforcer : un seul critère faible ; indique la matière et la note
+     uniquement si elles figurent dans le PROFIL.
+   - Prochaine étape : une action concrète, en une phrase.
+   N'ajoute les conditions des documents ou une alternative que si cela change
+   concrètement la réponse (une phrase maximum).
    Si l'objectif vise une filière précise, dis si l'évaluation soutient ce choix et comment
    s'y préparer, sans inventer d'exigences.
 
@@ -513,7 +521,7 @@ class AgenticRAG:
             base_url=OLLAMA_URL,
             temperature=0.2,
             num_ctx=6144,
-            num_predict=512,
+            num_predict=220,
         )
         self.llm_json = OllamaLLM(
             model=LLM_MODEL,
