@@ -54,6 +54,7 @@ from .models import (
     Appointment,
     EquivalenceRequest,
     EquivalenceSubject,
+    Filiere,
 )
 from .preinscription import (
     APPOINTMENT_STATUSES,
@@ -64,6 +65,8 @@ from .preinscription import (
 )
 from .programs_sync import sync_filiere_programs
 from .security import hash_password, verify_password, token, current_user, staff
+from .quiz_agent import PersonalizedQuizAgent, QuizAgentError
+from .quiz_engine import evaluate_answers, public_questions
 from .orientation import (
     answer_orientation_request,
     consult_published_programs,
@@ -76,6 +79,8 @@ from .equivalence_api import (
     REQUEST_STATUS_LABELS as EQUIVALENCE_STATUS_LABELS,
     DECISION_LABELS as EQUIVALENCE_DECISION_LABELS,
 )
+
+quiz_agent = PersonalizedQuizAgent()
 
 
 @asynccontextmanager
@@ -206,6 +211,14 @@ class ApplicationIn(InputModel):
 
 class AnswersIn(InputModel):
     answers: list[int]
+
+
+class QuizCreateIn(InputModel):
+    orientation: Optional[str] = Field(default=None, max_length=150)
+    filiere_id: Optional[int] = Field(default=None, ge=1)
+    conversation_context: list[Annotated[str, Field(max_length=1000)]] = Field(
+        default_factory=list, max_length=10
+    )
 
 
 class AppointmentIn(InputModel):
@@ -669,7 +682,10 @@ def submit_quiz(
     q = db.get(Quiz, quiz_id)
     if not q:
         raise HTTPException(404, "QCM introuvable")
-    owned(db, Application, q.application_id, u)
+    if q.application_id is not None:
+        owned(db, Application, q.application_id, u)
+    elif q.user_id != u.id:
+        raise HTTPException(404, "QCM introuvable")
     if q.score is not None:
         raise HTTPException(409, "QCM déjà soumis")
     if len(v.answers) != len(q.questions) or any(
@@ -678,13 +694,129 @@ def submit_quiz(
     ):
         raise HTTPException(422, "Réponses invalides")
     q.answers = v.answers
-    q.score = sum(a == q.questions[i]["answer"] for i, a in enumerate(v.answers))
+    q.score, q.report = evaluate_answers(q.questions, v.answers)
+    q.submitted_at = datetime.now(timezone.utc)
     db.commit()
     return {
+        "id": q.id,
+        "orientation": q.orientation,
         "score": q.score,
         "total": len(q.questions),
-        "note": "QCM de démonstration uniquement",
+        "report": q.report,
+        "submitted_at": _iso_dt(q.submitted_at),
+        "note": "Évaluation indicative, sans valeur de décision officielle",
     }
+
+
+@app.get("/api/quizzes/mine")
+def my_quizzes(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    quizzes = (
+        db.query(Quiz)
+        .filter_by(user_id=u.id)
+        .order_by(Quiz.id.desc())
+        .all()
+    )
+    return [
+        {
+            "id": item.id,
+            "orientation": item.orientation,
+            "score": item.score,
+            "total": len(item.questions),
+            "report": item.report,
+            "submitted_at": _iso_dt(item.submitted_at),
+        }
+        for item in quizzes
+    ]
+
+
+@app.post("/api/quizzes", status_code=201)
+def create_personalized_quiz(
+    v: QuizCreateIn, u: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    profile = ensure_profile(db, u)
+    filiere = None
+    if v.filiere_id is not None:
+        filiere = db.get(Filiere, v.filiere_id)
+        if filiere is None:
+            raise HTTPException(404, "Filière introuvable")
+
+    profile_orientation = " ".join(
+        part
+        for part in (profile.interests, profile.goals, profile.academic_level)
+        if part
+    )
+    orientation = (v.orientation or profile_orientation or "Compétences générales").strip()
+    try:
+        questions = quiz_agent.generate_questions(
+            orientation, _profile_out(profile), v.conversation_context
+        )
+    except QuizAgentError as exc:
+        raise HTTPException(
+            503, "L'agent QCM est indisponible. Réessayez plus tard."
+        ) from exc
+    quiz = Quiz(
+        application_id=None,
+        user_id=u.id,
+        institution=filiere.etablissement if filiere else None,
+        orientation=orientation,
+        profile_snapshot=_profile_out(profile),
+        questions=questions,
+    )
+    db.add(quiz)
+    db.commit()
+    db.refresh(quiz)
+    return {
+        "id": quiz.id,
+        "orientation": quiz.orientation,
+        "questions": public_questions(quiz.questions),
+        "total": len(quiz.questions),
+    }
+
+
+@app.get("/api/admin/quizzes")
+def admin_quizzes(
+    u: User = Depends(staff), db: Session = Depends(get_db)
+):
+    query = db.query(Quiz).filter(Quiz.user_id.is_not(None))
+    if u.role == "academic_iit":
+        query = query.filter(Quiz.institution == "IIT")
+    elif u.role == "academic_isb":
+        query = query.filter(Quiz.institution == "ISB")
+
+    items = []
+    for quiz in query.order_by(Quiz.id.desc()).all():
+        candidate = db.get(User, quiz.user_id)
+        equivalence_query = db.query(EquivalenceRequest).filter_by(
+            user_id=quiz.user_id
+        )
+        if u.role in ("academic_iit", "academic_isb"):
+            institution = "IIT" if u.role == "academic_iit" else "ISB"
+            equivalence_query = equivalence_query.join(
+                Program, EquivalenceRequest.program_id == Program.id
+            ).filter(Program.institution == institution)
+        items.append({
+            "id": quiz.id,
+            "orientation": quiz.orientation,
+            "institution": quiz.institution,
+            "score": quiz.score,
+            "total": len(quiz.questions),
+            "report": quiz.report,
+            "submitted_at": _iso_dt(quiz.submitted_at),
+            "created_at": _iso_dt(quiz.created_at),
+            "candidate": {
+                "id": candidate.id,
+                "full_name": candidate.full_name,
+                "email": candidate.email,
+            } if candidate else None,
+            "profile": quiz.profile_snapshot,
+            "equivalence_requests": [
+                _equivalence_summary(db, request)
+                for request in equivalence_query.order_by(
+                    EquivalenceRequest.id.desc()
+                ).all()
+            ],
+        })
+    return items
 
 
 @app.post("/api/applications/{application_id}/appointment")

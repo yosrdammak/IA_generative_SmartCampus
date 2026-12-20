@@ -120,11 +120,18 @@ class Quiz(Base):
     __tablename__ = "quizzes"
     id = Column(Integer, primary_key=True)
     application_id = Column(
-        Integer, ForeignKey("applications.id"), unique=True, nullable=False
+        Integer, ForeignKey("applications.id"), unique=True, nullable=True
     )
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    institution = Column(String(10), nullable=True)
+    orientation = Column(String(150), nullable=True)
+    profile_snapshot = Column(JSON, nullable=True)
     questions = Column(JSON, nullable=False)
     answers = Column(JSON, nullable=True)
     score = Column(Integer, nullable=True)
+    report = Column(JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=now)
+    submitted_at = Column(DateTime(timezone=True), nullable=True)
 
 
 class Appointment(Base):

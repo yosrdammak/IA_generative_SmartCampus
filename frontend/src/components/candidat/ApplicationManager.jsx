@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api'
 import StatusBadge from '../shared/StatusBadge'
+import PersonalizedQuiz from './PersonalizedQuiz'
 import { APPOINTMENT_LABELS, formatDateTime, localInputToIso, minDateTimeLocal } from './appointmentUtils'
 import './candidature.css'
 
@@ -128,120 +129,26 @@ function AppointmentBox({ application, onUpdate }) {
   )
 }
 
-function QuizBox({ application, onUpdate }) {
-  const [quiz, setQuiz] = useState(application.quiz || null)
-  const [questions, setQuestions] = useState([])
-  const [answers, setAnswers] = useState({})
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const submitted = Boolean(quiz?.submitted)
-
-  async function startQuiz() {
-    setBusy(true)
-    setError('')
-    try {
-      const data = await api.createQuiz(application.id)
-      const nextQuiz = {
-        id: data.id,
-        score: data.score,
-        total: data.total,
-        submitted: Boolean(data.submitted),
-      }
-      setQuiz(nextQuiz)
-      setQuestions(data.submitted ? [] : (data.questions || []))
-      setAnswers({})
-      onUpdate({ ...application, quiz: nextQuiz })
-    } catch (err) {
-      setError(err.message || 'Impossible de charger le test.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function submitQuiz() {
-    if (questions.some((_, index) => answers[index] === undefined)) {
-      setError('Répondez à toutes les questions avant de valider.')
-      return
-    }
-    setBusy(true)
-    setError('')
-    try {
-      const payload = questions.map((_, index) => answers[index])
-      const result = await api.submitQuiz(quiz.id, payload)
-      const nextQuiz = {
-        id: quiz.id,
-        score: result.score,
-        total: result.total,
-        submitted: true,
-      }
-      setQuiz(nextQuiz)
-      setQuestions([])
-      onUpdate({ ...application, quiz: nextQuiz })
-    } catch (err) {
-      setError(err.message || 'Impossible de soumettre le test.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="quiz-box">
-      <div className="quiz-box-head">
-        <div>
-          <strong>Test d&apos;orientation (QCM)</strong>
-          <small>QCM de démonstration, sans valeur d&apos;admission officielle.</small>
-        </div>
-        {submitted ? (
-          <span className="quiz-score">Score : {quiz.score} / {quiz.total}</span>
-        ) : (
-          <span className="muted">Non passé</span>
-        )}
-      </div>
-      {submitted ? (
-        <div className="success-box">
-          Vous avez obtenu {quiz.score} / {quiz.total}. Ce score est visible par l&apos;administration.
-        </div>
-      ) : questions.length > 0 ? (
-        <div className="quiz-questions">
-          {questions.map((question, index) => (
-            <fieldset key={index}>
-              <legend>{index + 1}. {question.question}</legend>
-              {question.options.map((option, optionIndex) => (
-                <label key={optionIndex}>
-                  <input
-                    type="radio"
-                    name={`quiz-${application.id}-${index}`}
-                    checked={answers[index] === optionIndex}
-                    onChange={() => setAnswers(current => ({ ...current, [index]: optionIndex }))}
-                    disabled={busy}
-                  />
-                  <span>{option}</span>
-                </label>
-              ))}
-            </fieldset>
-          ))}
-          <button type="button" className="button primary" onClick={submitQuiz} disabled={busy}>
-            {busy ? 'Envoi…' : 'Valider mes réponses'}
-          </button>
-        </div>
-      ) : (
-        <button type="button" className="button primary" onClick={startQuiz} disabled={busy}>
-          {busy ? 'Chargement…' : 'Passer le test'}
-        </button>
-      )}
-      {error && <div className="action-error" role="alert">{error}</div>}
-    </div>
-  )
-}
-
-export default function ApplicationManager({ data, setData }) {
+export default function ApplicationManager({
+  data,
+  setData,
+  initialOrientation = '',
+  conversationContext = [],
+}) {
   const [selected, setSelected] = useState(data.programs[0]?.id || '')
   const [phone, setPhone] = useState('')
   const [consent, setConsent] = useState(false)
   const [feedback, setFeedback] = useState(null)
   const [busy, setBusy] = useState(false)
   const trackerRef = useRef(null)
+  const quizRef = useRef(null)
   const applications = data.applications || []
+
+  useEffect(() => {
+    if (initialOrientation || conversationContext.length) {
+      quizRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [])
 
   async function submit(event) {
     event.preventDefault()
@@ -320,12 +227,18 @@ export default function ApplicationManager({ data, setData }) {
                   <span>Téléphone : {application.phone || '—'}</span>
                   <span>Statut : préinscription sans décision d&apos;admission</span>
                 </div>
-                <QuizBox application={application} onUpdate={updateApplication} />
                 <AppointmentBox application={application} onUpdate={updateApplication} />
               </article>
             ))}
           </div>
         )}
+        <section className="application-agent-quiz" ref={quizRef}>
+          <PersonalizedQuiz
+            embedded
+            initialOrientation={initialOrientation}
+            conversationContext={conversationContext}
+          />
+        </section>
       </section>
 
       <div className="application-layout">

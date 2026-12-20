@@ -27,11 +27,26 @@ export default function SmartCampus() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  useEffect(() => {
+    if (route === '/candidat/qcm') {
+      window.history.replaceState({}, '', '/candidat/dossier')
+      setPath('/candidat/dossier')
+    }
+  }, [route])
+
   const navigate = (url) => { window.history.pushState({}, '', url); setPath(url) }
 
-  const initialView = route.includes('/assistant') ? 'assistant' : route.includes('/orientation') ? 'orientation' : route.includes('/dossier') ? 'application' : route.includes('/equivalences') ? 'equivalence' : route.includes('/programmes') ? 'programs' : route.includes('/profil') ? 'profile' : 'dashboard'
+  const initialView = route.includes('/assistant') ? 'assistant' : route.includes('/qcm') || route.includes('/dossier') ? 'application' : route.includes('/orientation') ? 'orientation' : route.includes('/equivalences') ? 'equivalence' : route.includes('/programmes') ? 'programs' : route.includes('/profil') ? 'profile' : 'dashboard'
   const [user, setUser] = useState(storedUser()); const [view, setViewState] = useState(initialView); const [theme, setTheme] = useState(() => localStorage.getItem('smartcampus_theme') || 'light'); const [auth, setAuth] = useState(route === '/auth/signup' ? 'signup' : route === '/auth' ? 'login' : null)
-  const setView = nextView => { const paths = { dashboard: '/candidat', programs: '/candidat/programmes', orientation: '/candidat/orientation', application: '/candidat/dossier', equivalence: '/candidat/equivalences', assistant: '/candidat/assistant', profile: '/candidat/profil' }; navigate(paths[nextView] || '/candidat'); setViewState(nextView) }
+  const [quizOrientation, setQuizOrientation] = useState('')
+  const [quizConversationContext, setQuizConversationContext] = useState([])
+  const setView = (nextView, suggestedOrientation = '', conversationContext = []) => {
+    const paths = { dashboard: '/candidat', programs: '/candidat/programmes', orientation: '/candidat/orientation', application: '/candidat/dossier', equivalence: '/candidat/equivalences', assistant: '/candidat/assistant', profile: '/candidat/profil' }
+    setQuizOrientation(nextView === 'application' ? suggestedOrientation.slice(0, 150) : '')
+    setQuizConversationContext(nextView === 'application' ? conversationContext.slice(-10) : [])
+    navigate(paths[nextView] || '/candidat')
+    setViewState(nextView)
+  }
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('smartcampus_theme', theme) }, [theme])
   const toggle = () => setTheme(theme === 'light' ? 'dark' : 'light')
   const login = session => {
@@ -45,7 +60,7 @@ export default function SmartCampus() {
   if (!user && isCandidateRoute) return <Auth mode="login" switchMode={setAuth} success={login} back={() => navigate('/')} />
   if (!user) return <Landing theme={theme} toggle={toggle} auth={setAuth} />
   if (user.role !== 'candidate') return <AdminShell user={user} theme={theme} toggle={toggle} logout={logout} />
-  return <Candidate user={user} view={view} setView={setView} theme={theme} toggle={toggle} logout={logout} />
+  return <Candidate user={user} view={view} setView={setView} quizOrientation={quizOrientation} quizConversationContext={quizConversationContext} theme={theme} toggle={toggle} logout={logout} />
 }
 function Landing({ theme, toggle, auth }) { const steps = ['Conversation', 'Orientation', 'Préinscription', 'QCM & rendez-vous']; return <main className="landing"><header className="public-header"><Brand /><nav><a href="#programmes">Programmes</a><a href="#methode">Notre méthode</a><Theme theme={theme} onClick={toggle} /><button className="button ghost" onClick={() => auth('login')}>Se connecter</button><button className="button primary" onClick={() => auth('signup')}>Commencer</button></nav></header><section className="hero-section"><div className="hero-copy"><p className="eyebrow">ORIENTATION UNIVERSITAIRE · IIT × ISB × 2I2S × ISA</p><h1>Le bon parcours commence par <em>une bonne question.</em></h1><p className="hero-text">SmartCampus vous aide à comprendre vos options, clarifier votre projet et avancer vers l'admission avec des informations fiables.</p><div className="hero-actions"><button className="button primary large" onClick={() => auth('signup')}>Démarrer mon orientation ↗</button><button className="button ghost large" onClick={() => auth('login')}>Se connecter avec Google →</button></div><div className="trust-row"><span>✓ Données protégées</span><span>✓ Accompagnement humain</span><span>✓ Sources officielles</span></div></div><div className="hero-visual"><img className="hero-photo" src="/iit3.jpg" alt="Campus de l'Institut International de Technologie" /><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="signal-card"><span className="signal-dot" /> VOTRE PROJET, EN CLAIR</div><div className="path-card"><span className="path-number">01</span><strong>Explorer</strong><span>Comprendre les parcours</span></div><div className="path-card second"><span className="path-number">02</span><strong>Choisir</strong><span>Une recommandation argumentée</span></div><div className="hero-core">SC<span>AI</span></div></div></section><section className="metrics"><div><strong>5</strong><span>étapes guidées</span></div><div><strong>4</strong><span>établissements</span></div><div><strong>100%</strong><span>votre décision</span></div><p>Un espace pensé pour<br /><b>votre prochaine étape.</b></p></section><section id="methode" className="method"><div><p className="eyebrow">UNE MÉTHODE SIMPLE</p><h2>Du premier doute<br />au projet qui avance.</h2></div><div className="method-grid">{steps.map((step, i) => <article key={step}><span>0{i + 1}</span><h3>{step}</h3><p>{['Posez vos questions en français, tunisien ou Arabizi.', 'Comparez des parcours selon votre profil.', 'Constituez votre dossier étape par étape.', 'Préparez la suite avec les équipes IIT et ISB.'][i]}</p></article>)}</div></section><section id="programmes" className="institutions"><div><p className="eyebrow">DES PARCOURS CONCRETS</p><h2>IIT ou ISB.<br /><em>Votre futur, votre choix.</em></h2></div><div className="institution-cards"><div className="institution"><img src="/iit.png" alt="Logo IIT" /><h3>Institut International de Technologie</h3><p>Préparatoire, Licence et Ingénierie pour construire une expertise solide.</p><a href="#top">Découvrir →</a></div><div className="institution isb"><img src="/instutue.jfif" alt="Campus ISB" /><h3>International School of Business</h3><p>Management, Finance et Marketing pour donner de l'impact à vos idées.</p><a href="#top">Découvrir →</a></div></div></section><footer><Brand /><div><strong>SmartCampus AI</strong><span>IIT · ISB · 2I2S · ISA · Sfax, Tunisie</span><span>© 2026 · Orientation et admission universitaire</span></div></footer></main> }
 function GoogleSignIn({ onSuccess, onError, disabled }) {
@@ -130,7 +145,7 @@ function GoogleSignIn({ onSuccess, onError, disabled }) {
   )
 }
 function Auth({ mode, switchMode, success, back }) { const signup = mode === 'signup'; const [form, setForm] = useState({ email: signup ? '' : 'candidat@demo.tn', password: '', full_name: '' }); const [error, setError] = useState(''); const [loading, setLoading] = useState(false); async function submit(event) { event.preventDefault(); setLoading(true); setError(''); try { success(signup ? await api.register(form) : await api.login(form.email, form.password)) } catch (err) { setError(err.message) } finally { setLoading(false) } } return <main className="auth-page"><div className="auth-aside"><img className="auth-image" src="/jj.jpg" alt="Étudiante dans un espace universitaire" /><div className="auth-overlay" /><div className="auth-aside-content"><button className="back-link" onClick={back}>← Retour à l'accueil</button><Brand /><div className="auth-quote"><p className="eyebrow">VOTRE PROJET MÉRITE DE LA CLARTÉ</p><h1>Chaque parcours<br /><em>commence ici.</em></h1><p>Un espace unique pour explorer, comprendre et choisir avec confiance.</p></div></div></div><div className="auth-form"><div className="form-inner"><div className="mobile-brand"><Brand /></div><p className="eyebrow">{signup ? 'CRÉER MON ESPACE' : 'BON RETOUR'}</p><h2>{signup ? 'Commencez votre parcours.' : 'Ravi de vous revoir.'}</h2><p className="muted">{signup ? 'Connectez-vous rapidement avec Google ou créez votre compte manuellement.' : 'Connectez-vous avec Google ou avec vos identifiants.'}</p><div className="google-section"><GoogleSignIn onSuccess={success} onError={setError} disabled={loading} /></div><div className="auth-divider"><span>ou manuellement par email</span></div><form onSubmit={submit}>{signup && <label>Nom complet<input required value={form.full_name} onChange={e => setForm({ ...form, full_name: e.target.value })} placeholder="Yasmine Ben Ali" /></label>}<label>Adresse email<input required type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="vous@exemple.tn" /></label><label>Mot de passe<input required minLength="8" type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} placeholder="8 caractères minimum" /></label>{error && <div className="form-error">{error}</div>}<button className="button primary wide" disabled={loading}>{loading ? 'Connexion en cours…' : signup ? 'Créer mon espace →' : 'Se connecter →'}</button></form><div className="demo-box"><strong>Compte de démonstration</strong><span>{signup ? 'Ou utilisez une adresse email libre pour créer un compte.' : 'candidat@demo.tn · DemoCampus2026! (si démo activée)'}</span></div><p className="switch-auth">{signup ? 'Vous avez déjà un compte ?' : 'Pas encore de compte ?'} <button onClick={() => switchMode(signup ? 'login' : 'signup')}>{signup ? 'Se connecter' : 'Créer un compte'}</button></p></div></div></main> }
-function Candidate({ user, view, setView, theme, toggle, logout }) {
+function Candidate({ user, view, setView, quizOrientation, quizConversationContext, theme, toggle, logout }) {
   const [data, setData] = useState({ programs: [], applications: [], recommendations: null, profile: null, equivalences: [] })
   const [programCatalogue, setProgramCatalogue] = useState([])
   const [loading, setLoading] = useState(true)
@@ -215,7 +230,12 @@ function Candidate({ user, view, setView, theme, toggle, logout }) {
           ) : view === 'orientation' ? (
             <Orientation data={data} setView={setView} />
           ) : view === 'application' ? (
-            <ApplicationManager data={data} setData={setData} />
+            <ApplicationManager
+              data={data}
+              setData={setData}
+              initialOrientation={quizOrientation}
+              conversationContext={quizConversationContext}
+            />
           ) : view === 'equivalence' ? (
             <Equivalence />
           ) : view === 'profile' ? (
@@ -1520,6 +1540,14 @@ function Assistant({ setView }) {
     followLatestMessage.current = true
   }
 
+  function openQuiz(suggestedOrientation = '') {
+    const conversationContext = messages
+      .filter(message => message.sender === 'user')
+      .slice(-10)
+      .map(message => message.text)
+    setView('application', suggestedOrientation, conversationContext)
+  }
+
   async function toggleHistory() {
     if (historyOpen) {
       setHistoryOpen(false)
@@ -1588,6 +1616,9 @@ function Assistant({ setView }) {
             <div className="assistant-hero-actions">
               <button type="button" className="assistant-hero-primary" onClick={startNewChat} disabled={sending || historyLoading}>
                 <span>▣</span> Nouvelle discussion
+              </button>
+              <button type="button" className="assistant-hero-secondary" onClick={() => openQuiz()}>
+                <span>✓</span> Créer mon QCM personnalisé
               </button>
               <button
                 type="button"
@@ -1674,6 +1705,15 @@ function Assistant({ setView }) {
                     {({ rag_error: 'RAG indisponible', orientation: 'Catalogue des formations', action: 'Démarche accompagnée' })[message.mode] || 'Assistant SmartCampus'}
                     {message.generation_seconds != null ? ` · Généré en ${formatDuration(message.generation_seconds)}` : ''}
                   </small>
+                )}
+                {message.sender === 'assistant' && message.mode === 'orientation' && (
+                  <button
+                    type="button"
+                    className="sources-toggle link-btn"
+                    onClick={() => openQuiz(message.text)}
+                  >
+                    Créer un QCM sur cette orientation
+                  </button>
                 )}
                 {message.sender === 'assistant' && message.sources?.length > 0 && (
                   <>

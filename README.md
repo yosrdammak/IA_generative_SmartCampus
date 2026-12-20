@@ -30,6 +30,33 @@ dans la table `programs`. Il applique les critères connus du profil, classe les
 formations et indique les raisons d’exclusion sur la page d’orientation.
 Le classement est indicatif et la décision d’admission revient à l’établissement.
 
+## QCM personnalisé
+
+Dans **Ma candidature**, le candidat peut générer un QCM personnalisé avec
+l’agent IA, choisir une orientation et, facultativement, une filière. Depuis
+**Assistant IA**, l’action de création amène directement à cette section.
+Un agent dédié demande au modèle Ollama configuré par `RAG_LLM_MODEL` de créer
+le nombre de questions défini par `QUIZ_QUESTIONS_COUNT` (7 par défaut), selon
+l’orientation et les éléments académiques du profil. Lorsqu’il est lancé depuis
+l’assistant, le QCM reçoit aussi jusqu’aux dix derniers messages du candidat de
+la conversation affichée; les réponses de l’assistant ne sont pas transmises.
+Le backend valide le format et les réponses avant de les enregistrer; si le
+modèle est indisponible ou sa réponse invalide, la création échoue explicitement,
+sans questionnaire de remplacement. Le délai maximal de génération est réglé par
+`QUIZ_AGENT_TIMEOUT_SECONDS` dans `backend/.env` (600 secondes par défaut).
+Redémarrer le backend après avoir modifié ces réglages.
+L’entretien peut démarrer depuis une recommandation du chat et
+affiche les questions une par une. Chaque bonne réponse vaut un point; après
+soumission, le candidat reçoit un rapport avec le score, le détail des réponses,
+les résultats par compétence et une recommandation de révision. Le résultat est
+enregistré dans la table existante `quizzes`. La vue admin **QCM reçus** affiche
+le rapport, le profil figé au démarrage et les demandes d’équivalence du
+candidat. Le QCM reste indicatif et ne remplace pas une décision officielle.
+
+Les routes utilisées sont `POST /api/quizzes`, `POST /api/quizzes/{id}/submit`,
+`GET /api/quizzes/mine` et `GET /api/admin/quizzes`. Les QCM historiques liés à
+une candidature continuent d’utiliser leurs routes existantes.
+
 Le réglage `ORIENTATION_MAX_RECOMMENDATIONS` dans `backend/.env` fixe le nombre
 maximal de formations proposées par appel (3 par défaut, de 1 à 10).
 Après un changement de cette valeur, redémarrez le backend.

@@ -18,6 +18,7 @@ from app.models import (
     User,
 )
 from app.preinscription import extract_phone, is_application_intent, resolve_program
+from app.quiz_agent import QUIZ_QUESTIONS_COUNT
 from app.services import normalize
 from app.security import token
 
@@ -462,6 +463,142 @@ def test_admin_proposes_new_slot_and_candidate_accepts(client):
         headers=staff_headers,
     )
     assert refused.status_code == 409
+
+
+def test_personalized_quiz_score_reaches_admin_with_candidate_context(client, monkeypatch):
+    http, candidate_headers, staff_headers, candidate_id, program_ids, engine = client
+    generated_questions = [
+        {
+            "question": f"Question technique numéro {index + 1} ?",
+            "options": ["Réponse A", "Réponse B", "Réponse C", "Réponse D"],
+            "answer": index % 4,
+            "category": f"Compétence {index + 1}",
+            "difficulty": "Fondamental",
+            "explanation": "Cette réponse correspond à la notion évaluée.",
+        }
+        for index in range(QUIZ_QUESTIONS_COUNT)
+    ]
+    agent_context = {}
+
+    def generate_questions(orientation, profile, conversation_context):
+        agent_context["orientation"] = orientation
+        agent_context["profile"] = profile
+        agent_context["conversation_context"] = conversation_context
+        return generated_questions
+
+    monkeypatch.setattr(main.quiz_agent, "generate_questions", generate_questions)
+    profile_update = http.put(
+        "/api/profile",
+        json={
+            "academic_level": "Licence 2",
+            "interests": "Génie logiciel et intelligence artificielle",
+            "goals": "Développeuse web",
+        },
+        headers=candidate_headers,
+    )
+    assert profile_update.status_code == 200
+
+    with Session(engine) as db:
+        db.add(
+            EquivalenceRequest(
+                user_id=candidate_id,
+                program_id=program_ids["Génie logiciel et IA"],
+                origin_institution="Université de Sfax",
+                origin_program="Licence informatique",
+            )
+        )
+        db.commit()
+
+    created = http.post(
+        "/api/quizzes",
+        json={
+            "orientation": "Génie logiciel & Web",
+            "conversation_context": [
+                "Je veux faire du génie logiciel.",
+                "J'ai des difficultés en mathématiques.",
+            ],
+        },
+        headers=candidate_headers,
+    )
+    assert created.status_code == 201, created.text
+    assessment = created.json()
+    assert agent_context["orientation"] == "Génie logiciel & Web"
+    assert agent_context["profile"]["academic_level"] == "Licence 2"
+    assert agent_context["profile"]["interests"] == "Génie logiciel et intelligence artificielle"
+    assert agent_context["conversation_context"] == [
+        "Je veux faire du génie logiciel.",
+        "J'ai des difficultés en mathématiques.",
+    ]
+    assert assessment["total"] == QUIZ_QUESTIONS_COUNT
+    assert len(assessment["questions"]) == QUIZ_QUESTIONS_COUNT
+    assert all("answer" not in question for question in assessment["questions"])
+    assert all(
+        question["category"] and question["difficulty"] and question["points"] == 1
+        for question in assessment["questions"]
+    )
+    assert all("explanation" not in question for question in assessment["questions"])
+
+    with Session(engine) as db:
+        stored_quiz = db.get(Quiz, assessment["id"])
+        correct_answers = [question["answer"] for question in stored_quiz.questions]
+
+    invalid = http.post(
+        f"/api/quizzes/{assessment['id']}/submit",
+        json={"answers": [0, 1]},
+        headers=candidate_headers,
+    )
+    assert invalid.status_code == 422
+
+    submitted = http.post(
+        f"/api/quizzes/{assessment['id']}/submit",
+        json={"answers": correct_answers},
+        headers=candidate_headers,
+    )
+    assert submitted.status_code == 200, submitted.text
+    assert submitted.json()["score"] == QUIZ_QUESTIONS_COUNT
+    assert submitted.json()["total"] == QUIZ_QUESTIONS_COUNT
+    report = submitted.json()["report"]
+    assert report["percentage"] == 100
+    assert report["level"] == "Acquis"
+    assert len(report["question_results"]) == QUIZ_QUESTIONS_COUNT
+    assert all(answer["correct"] for answer in report["question_results"])
+    assert report["category_scores"]
+    assert report["recommendation"]
+
+    duplicate = http.post(
+        f"/api/quizzes/{assessment['id']}/submit",
+        json={"answers": correct_answers},
+        headers=candidate_headers,
+    )
+    assert duplicate.status_code == 409
+    assert http.get("/api/admin/quizzes", headers=candidate_headers).status_code == 403
+
+    candidate_results = http.get("/api/quizzes/mine", headers=candidate_headers)
+    assert candidate_results.status_code == 200
+    assert candidate_results.json()[0]["score"] == QUIZ_QUESTIONS_COUNT
+
+    admin_results = http.get("/api/admin/quizzes", headers=staff_headers)
+    assert admin_results.status_code == 200, admin_results.text
+    result = admin_results.json()[0]
+    assert result["candidate"]["email"] == "candidate@example.test"
+    assert result["score"] == QUIZ_QUESTIONS_COUNT
+    assert result["profile"]["academic_level"] == "Licence 2"
+    assert result["profile"]["interests"] == "Génie logiciel et intelligence artificielle"
+    assert len(result["equivalence_requests"]) == 1
+    assert result["report"]["percentage"] == 100
+
+
+def test_personalized_quiz_returns_unavailable_when_agent_fails(client, monkeypatch):
+    http, candidate_headers, _, _, _, _ = client
+
+    def fail_generation(orientation, profile, conversation_context):
+        raise main.QuizAgentError("model unavailable")
+
+    monkeypatch.setattr(main.quiz_agent, "generate_questions", fail_generation)
+    response = http.post("/api/quizzes", json={}, headers=candidate_headers)
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "L'agent QCM est indisponible. Réessayez plus tard."
 
 
 def test_admin_candidate_detail_includes_profile_equivalence_and_quiz_score(client):

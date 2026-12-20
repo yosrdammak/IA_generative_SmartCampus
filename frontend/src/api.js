@@ -36,6 +36,9 @@ export const api = {
   applications: () => request('/api/applications'),
   application: (id) => request(`/api/applications/${id}`),
   apply: (program_id, phone) => request('/api/applications', { method: 'POST', body: JSON.stringify({ program_id, phone, consent: true }) }),
+  myQuizzes: () => request('/api/quizzes/mine'),
+  startPersonalizedQuiz: (orientation, filiere_id, conversation_context = []) => request('/api/quizzes', { method: 'POST', body: JSON.stringify({ orientation, filiere_id: filiere_id || null, conversation_context }) }),
+  adminQuizzes: () => request('/api/admin/quizzes'),
   // SA-73 — Rendez-vous (candidat)
   requestAppointment: (applicationId, scheduledAt) => request(`/api/applications/${applicationId}/appointment`, { method: 'POST', body: JSON.stringify({ scheduled_at: scheduledAt }) }),
   rescheduleAppointment: (applicationId, scheduledAt) => request(`/api/applications/${applicationId}/appointment`, { method: 'PUT', body: JSON.stringify({ scheduled_at: scheduledAt }) }),

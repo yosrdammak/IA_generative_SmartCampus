@@ -22,3 +22,11 @@ CORS_ORIGINS = [
 ORIENTATION_MAX_RECOMMENDATIONS = int(os.getenv("ORIENTATION_MAX_RECOMMENDATIONS", "3"))
 if not 1 <= ORIENTATION_MAX_RECOMMENDATIONS <= 10:
     raise ValueError("ORIENTATION_MAX_RECOMMENDATIONS doit être compris entre 1 et 10.")
+
+QUIZ_AGENT_TIMEOUT_SECONDS = float(os.getenv("QUIZ_AGENT_TIMEOUT_SECONDS", "600"))
+if QUIZ_AGENT_TIMEOUT_SECONDS <= 0:
+    raise ValueError("QUIZ_AGENT_TIMEOUT_SECONDS doit être supérieur à 0.")
+
+QUIZ_QUESTIONS_COUNT = int(os.getenv("QUIZ_QUESTIONS_COUNT", "7"))
+if not 1 <= QUIZ_QUESTIONS_COUNT <= 10:
+    raise ValueError("QUIZ_QUESTIONS_COUNT doit être compris entre 1 et 10.")
