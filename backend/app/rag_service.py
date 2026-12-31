@@ -3,7 +3,7 @@
 import logging
 import time
 from threading import Lock
-from typing import Optional
+from typing import Callable, Optional
 from urllib.parse import quote
 
 from .agentic_rag import (
@@ -17,8 +17,6 @@ from .agentic_rag import (
     OLLAMA_URL,
     list_documents,
 )
-
-from .orientation import ProgramCompatibility
 
 logger = logging.getLogger(__name__)
 _lock = Lock()
@@ -47,9 +45,9 @@ def _initialize(force: bool = False) -> None:
 
 
 def rag_answer(question: str, language: str = "fr",
-               candidate_profile: Optional[str] = None,
-               compatible_programs: Optional[list[ProgramCompatibility]] = None,
-               history: Optional[list[HistoryMessage]] = None) -> dict:
+               history: Optional[list[HistoryMessage]] = None,
+               profile: object = None,
+               decide: Optional[Callable[[str], dict]] = None) -> dict:
     """Answer with the RAG when its index and local models are available."""
     _initialize()
     if _agent is None:
@@ -65,9 +63,9 @@ def rag_answer(question: str, language: str = "fr",
         return _agent.ask(
             question,
             language=language,
-            candidate_profile=candidate_profile,
-            compatible_programs=compatible_programs,
             history=history,
+            profile=profile,
+            decide=decide,
         )
     except Exception as exc:
         logger.exception("RAG: erreur pendant la réponse")

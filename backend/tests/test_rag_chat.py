@@ -14,11 +14,10 @@ def test_rag_chat_saves_documentary_response_with_incomplete_profile(monkeypatch
     profile = Profile(preferred_language="en", bac_average=15, max_budget=0)
     monkeypatch.setattr(main, "ensure_profile", lambda db, user: profile)
 
-    def answer(question, language, candidate_profile, compatible_programs, history):
+    def answer(question, language, history, profile, decide):
         assert question == "Quels sont les frais de la licence ?"
-        assert language == "en"
-        assert candidate_profile is None
-        assert compatible_programs == []
+        # Langue du message, même si le profil est en anglais.
+        assert language == "fr"
         assert history == []
         return {
             "reply": "Réponse RAG",
@@ -94,13 +93,14 @@ def test_public_rag_documents_use_unique_download_urls_for_same_prefix(monkeypat
     assert rag_service.rag_document_path_by_name("01_ISB_General.pdf") == "isb.pdf"
 
 
-def test_rag_chat_sends_structured_catalogue_and_last_six_exchanges(monkeypatch):
+def test_rag_chat_sends_last_six_exchanges_and_the_rules_decision(monkeypatch):
     from app.models import Program
 
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
     profile = Profile(
         preferred_language="fr",
+        academic_level="Licence",
         bac_section="informatique",
         bac_average=15,
         subject_grades={"informatique": 18, "mathematiques": 8},
@@ -116,20 +116,8 @@ def test_rag_chat_sends_structured_catalogue_and_last_six_exchanges(monkeypatch)
             for number in range(2, 8)
             for sender in ("user", "assistant")
         ]
-        assert "3500 DT" in context["candidate_profile"]
-        assert "Informatique : 18/20" in context["candidate_profile"]
-        assert "Mathématiques : 8/20" in context["candidate_profile"]
-        recommendation, excluded = context["compatible_programs"]
-        assert recommendation["name"] == "Génie logiciel"
-        assert recommendation["dept_key"] == "tic"
-        assert recommendation["matching_keywords"] == ["informatique"]
-        assert "Informatique" in recommendation["strengths"]
-        assert "Mathématiques" in recommendation["weaknesses"]
-        assert recommendation["annual_tuition"] == 3000
-        assert recommendation["eligible"]
-        assert excluded["name"] == "Data"
-        assert not excluded["eligible"]
-        assert "budget" in excluded["exclusion_reasons"][0]
+        assert context["profile"].subject_grades == {"informatique": 18, "mathematiques": 8}
+        assert "Génie logiciel" in context["decide"]("Quelle formation choisir ?")["reply"]
         return {"reply": "Réponse RAG", "mode": "rag", "sources": [{"id": "IIT-024"}]}
 
     monkeypatch.setattr(main, "rag_answer", answer)

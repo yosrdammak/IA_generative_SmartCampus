@@ -102,14 +102,14 @@ export default function PersonalizedQuiz({
             <p className="eyebrow">ÉVALUATION INDICATIVE</p>
             <h3>QCM personnalisé par l&apos;agent IA</h3>
           </div>
-          <span>Questions adaptées à votre orientation, profil et conversation récente.</span>
+          <span>Questions techniques selon la formation choisie et votre niveau (bac, prépa, licence ou master).</span>
         </div>
       ) : (
         <header className="page-intro split">
           <div>
             <p className="eyebrow">TEST TECHNIQUE PERSONNALISÉ</p>
             <h2>Un QCM pour tester<br /><em>votre orientation.</em></h2>
-            <p>Des questions adaptées au domaine choisi. Le score est transmis à l’administration avec votre profil.</p>
+            <p>Des questions techniques selon la formation choisie et votre niveau (bac, prépa, licence ou master). Le score est transmis à l’administration avec votre profil.</p>
           </div>
           <div className="quiz-disclaimer">
             <strong>Évaluation indicative</strong>
@@ -122,7 +122,7 @@ export default function PersonalizedQuiz({
         <div className="loading" role="status">
           <span />
           {generating
-            ? 'L’agent prépare votre QCM personnalisé. Cela peut prendre quelques minutes…'
+            ? 'L’agent prépare votre QCM technique…'
             : 'Chargement…'}
         </div>
       )}
@@ -155,10 +155,10 @@ export default function PersonalizedQuiz({
                 </option>
               ))}
             </select>
-            <small>Ce choix aide à diriger le résultat vers le bon établissement.</small>
+            <small>Ce choix détermine les sujets du QCM et l’établissement qui reçoit le résultat.</small>
           </div>
           <div className="quiz-profile-hint">
-            Profil utilisé : {profile?.academic_level || 'niveau non renseigné'}
+            Profil utilisé : {profile?.academic_level || 'niveau non renseigné (questions de niveau bac)'}
             {profile?.interests ? ` · ${profile.interests}` : ''}
             {conversationContext.length > 0
               ? ` · ${conversationContext.length} de vos messages récents seront aussi pris en compte`

@@ -211,6 +211,9 @@ tempCodeRunnerFile.py
 # Local RAG vector index
 backend/chroma_agentic/
 
+# Modèle vocal téléchargé (python -m app.speech)
+backend/models/
+
 # PyPI configuration file
 .pypirc
 

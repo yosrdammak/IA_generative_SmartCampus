@@ -7,7 +7,6 @@ import AdminDocuments from './views/AdminDocuments'
 import AdminRagStatus from './views/AdminRagStatus'
 import AdminEquivalences from './views/AdminEquivalences'
 import AdminAppointments from './views/AdminAppointments'
-import AdminQuizzes from './views/AdminQuizzes'
 import CandidateTable from './CandidateTable'
 import CandidateDetailModal from './CandidateDetailModal'
 import { api } from '../../api'
@@ -19,7 +18,6 @@ const ADMIN_NAV = [
   { id: 'documents',    label: 'Documents RAG',        icon: 'file'   },
   { id: 'rag',          label: 'Statut RAG & Éval.',   icon: 'spark'  },
   { id: 'candidatures', label: 'Candidatures',          icon: 'check'  },
-  { id: 'quizzes',      label: 'QCM reçus',               icon: 'check'  },
   { id: 'appointments', label: 'Rendez-vous',            icon: 'calendar' },
   { id: 'equivalences', label: 'Équivalences',          icon: 'file'   },
 ]
@@ -32,7 +30,6 @@ const VIEW_TITLES = {
   documents:    'Documents RAG',
   rag:          'Statut RAG & Évaluation',
   candidatures: 'Candidatures',
-  quizzes:      'Résultats des QCM personnalisés',
   appointments: 'Rendez-vous',
   equivalences: 'Équivalences académiques',
 }
@@ -158,7 +155,6 @@ export default function AdminShell({ user, theme, toggle, logout }) {
       case 'documents':    return <AdminDocuments addToast={addToast} />
       case 'rag':          return <AdminRagStatus addToast={addToast} />
       case 'candidatures': return <AdminCandidatures addToast={addToast} />
-      case 'quizzes':      return <AdminQuizzes addToast={addToast} />
       case 'appointments': return <AdminAppointments addToast={addToast} />
       case 'equivalences': return <AdminEquivalences addToast={addToast} />
       default:             return <AdminDashboard addToast={addToast} />

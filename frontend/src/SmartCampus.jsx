@@ -9,6 +9,7 @@ import './components/rag.css'
 import Equivalence from './components/candidat/Equivalence'
 import ApplicationManager from './components/candidat/ApplicationManager'
 import AssistantActionCard from './components/candidat/AssistantActionCard'
+import VoiceInput from './components/candidat/VoiceInput'
 import StatusBadge from './components/shared/StatusBadge'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -484,7 +485,14 @@ function Profile({ user }) {
               value={form.academic_level}
               onChange={e => setForm({ ...form, academic_level: e.target.value })}
               placeholder="Ex. Bac, Licence 1, Bac+2..."
+              list="academic-levels"
             />
+            <datalist id="academic-levels">
+              {['Bac', 'Prépa 1', 'Prépa 2', 'Licence 1', 'Licence 2', 'Licence', 'Master'].map(level => (
+                <option key={level} value={level} />
+              ))}
+            </datalist>
+            <small className="field-hint">Le cycle d’ingénieur et le mastère sont proposés après une prépa ou une licence</small>
           </label>
           <label>
             Langue préférée pour l'orientation
@@ -1065,7 +1073,7 @@ function Dashboard({ user, data, setView }) {
                     <span className="tag">{topRecommendation.program.institution}</span>
                     {topRecommendation.program.category && <span className="feature-pill">{topRecommendation.program.category}</span>}
                   </div>
-                  <h4>{topRecommendation.program.name}</h4>
+                  <h4>{topRecommendation.label || topRecommendation.program.name}</h4>
                   <p>{topRecommendation.program.description || 'Un parcours aligné avec votre profil et votre projet professionnel.'}</p>
                   <div className="dash-reco-facts">
                     {topRecommendation.program.annual_tuition != null && <span>{topRecommendation.program.annual_tuition} DT/an</span>}
@@ -1403,9 +1411,11 @@ function Orientation({ data, setView }) {
               <span className="rank">0{i + 1}</span>
               <span className="tag">{item.program.institution}</span>
             </div>
-            <h3>{item.program.name}</h3>
+            <h3>{item.label || item.program.name}</h3>
             <p>{item.program.description}</p>
             <div className="program-features-row">
+              {item.recommendation === 'recommended' && <span className="feature-pill">Recommandé</span>}
+              {item.recommendation === 'possible' && <span className="feature-pill">Possible</span>}
               {item.program.annual_tuition != null && <span className="feature-pill">{item.program.annual_tuition} DT/an</span>}
               {item.program.duration_years && <span className="feature-pill">{item.program.duration_years} ans</span>}
               {item.program.city && <span className="feature-pill">{item.program.city}</span>}
@@ -1439,7 +1449,7 @@ function Orientation({ data, setView }) {
           <p className="eyebrow">PARCOURS NON PROPOSÉS (CONTRAINTES OU PRÉREQUIS)</p>
           {excluded.map(item => (
             <div key={item.program.id}>
-              <strong>{item.program.institution} — {item.program.name}</strong>
+              <strong>{item.program.institution} — {item.label || item.program.name}</strong>
               <span>{item.reasons.join(' · ')}</span>
             </div>
           ))}
@@ -1712,9 +1722,10 @@ function Assistant({ setView }) {
                     className="sources-toggle link-btn"
                     onClick={() => openQuiz(message.text)}
                   >
-                    Créer un QCM sur cette orientation
+                    Créer un QCM sur cette orientation 
                   </button>
                 )}
+                <br></br>
                 {message.sender === 'assistant' && message.sources?.length > 0 && (
                   <>
                     <button
@@ -1781,7 +1792,11 @@ function Assistant({ setView }) {
         </div>
         <form className="chat-input" onSubmit={event => { event.preventDefault(); send() }}>
           <span className="attach" aria-hidden="true">↗</span>
-          <input value={input} onChange={e => setInput(e.target.value)} placeholder="Posez une question sur votre projet ou votre formation…" />
+          <input dir="auto" value={input} onChange={e => setInput(e.target.value)} placeholder="Posez une question sur votre projet ou votre formation…" />
+          <VoiceInput
+            disabled={sending || historyLoading}
+            onText={text => setInput(current => [current.trim(), text].filter(Boolean).join(' '))}
+          />
           <button disabled={sending || historyLoading} aria-label="Envoyer">➤</button>
         </form>
       </div>

@@ -274,7 +274,6 @@
   align-items: center;
 }
 
-.action-success-box,
 .action-error,
 .action-note {
   padding: 10px 12px;
@@ -283,7 +282,6 @@
   line-height: 1.5;
 }
 
-.action-success-box,
 .action-note {
   background: #e7f7f0;
   color: #28775f;
@@ -362,84 +360,6 @@
 
 .appointment-proposal .button {
   padding: 10px 14px;
-  font-size: 11px;
-}
-
-.quiz-box {
-  border-top: 1px dashed var(--line);
-  padding: 16px 0 18px;
-  display: grid;
-  gap: 12px;
-}
-
-.quiz-box-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-.quiz-box-head strong,
-.quiz-box-head small {
-  display: block;
-}
-
-.quiz-box-head strong {
-  font-size: 13px;
-}
-
-.quiz-box-head small {
-  color: var(--muted);
-  font-size: 10px;
-  margin-top: 3px;
-}
-
-.quiz-score {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: #e7f7f0;
-  color: #28775f;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.quiz-questions {
-  display: grid;
-  gap: 12px;
-}
-
-.quiz-questions fieldset {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.quiz-questions legend {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 0 5px;
-}
-
-.quiz-questions label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.quiz-questions input {
-  accent-color: var(--purple);
-}
-
-.quiz-questions .button {
-  justify-self: start;
-  padding: 11px 16px;
   font-size: 11px;
 }
 

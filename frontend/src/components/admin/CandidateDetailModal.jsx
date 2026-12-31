@@ -29,6 +29,36 @@ function DetailList({ rows }) {
   )
 }
 
+function QuizReport({ report }) {
+  if (!report) return null
+  return (
+    <details className="admin-quiz-report">
+      <summary>Rapport · {report.percentage}% · {report.level}</summary>
+      <p>{report.recommendation}</p>
+      <div className="admin-quiz-report-categories">
+        {(report.category_scores || []).map(category => (
+          <span key={category.category}>
+            {category.category} : {category.earned_points}/{category.total_points} ({category.percentage}%)
+          </span>
+        ))}
+      </div>
+      <ol>
+        {(report.question_results || []).map((answer, index) => (
+          <li key={index}>
+            <strong>{answer.question}</strong>
+            <span>
+              {answer.correct
+                ? 'Correct'
+                : `Réponse donnée : ${answer.selected_answer} · Attendu : ${answer.correct_answer}`}
+            </span>
+            <small>{answer.explanation}</small>
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+
 export default function CandidateDetailModal({ application, onClose }) {
   const [detail, setDetail] = useState(null)
   const [options, setOptions] = useState(null)
@@ -188,14 +218,21 @@ export default function CandidateDetailModal({ application, onClose }) {
               )}
             </section>
 
-            <section className="admin-detail-card">
-              <h4>Score du QCM</h4>
+            <section className="admin-detail-card admin-detail-card--wide">
+              <h4>Résultat du QCM</h4>
               {!quiz ? (
                 <div className="admin-detail-empty">Le candidat n&apos;a pas encore passé le test.</div>
               ) : quiz.submitted ? (
                 <>
                   <div className="admin-quiz-score">{quiz.score} / {quiz.total}</div>
-                  <small>QCM de démonstration — score soumis par le candidat.</small>
+                  <DetailList
+                    rows={[
+                      { label: 'Orientation testée', value: quiz.orientation },
+                      { label: 'Passé le', value: quiz.submitted_at ? formatDateTime(quiz.submitted_at) : null },
+                    ]}
+                  />
+                  <QuizReport report={quiz.report} />
+                  <small>Évaluation indicative, sans valeur de décision officielle.</small>
                 </>
               ) : (
                 <div className="admin-detail-empty">Test commencé mais pas encore soumis.</div>

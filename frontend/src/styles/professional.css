@@ -374,8 +374,6 @@ textarea {
 .badge-pill,
 .badge-ai,
 .status-badge,
-.mode-badge,
-.quiz-score,
 .eq-chip {
   display: inline-flex;
   align-items: center;
@@ -482,42 +480,6 @@ textarea {
   border-color: var(--border);
 }
 
-.mode-badge {
-  padding: 4px 8px;
-  font: 700 10px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-
-.badge-rag {
-  color: var(--info);
-  background: color-mix(in srgb, var(--info) 13%, transparent);
-}
-
-.badge-rag-error,
-.badge-ollama {
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 13%, transparent);
-}
-
-.badge-rag-error {
-  color: var(--warning);
-  background: color-mix(in srgb, var(--warning) 15%, transparent);
-}
-
-.badge-catalogue {
-  color: var(--muted-fg);
-  background: var(--pro-surface-soft);
-}
-
-.quiz-score {
-  padding: 5px 10px;
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 13%, transparent);
-  border: 1px solid color-mix(in srgb, var(--success) 24%, transparent);
-  font-size: 11px;
-}
-
 /* Messages d'état */
 .form-error,
 .action-error {
@@ -531,7 +493,6 @@ textarea {
 }
 
 .success-box,
-.action-success-box,
 .action-note {
   padding: 11px 13px;
   border: 1px solid color-mix(in srgb, var(--success) 26%, transparent);
@@ -543,7 +504,6 @@ textarea {
 }
 
 :root[data-theme="dark"] .success-box,
-:root[data-theme="dark"] .action-success-box,
 :root[data-theme="dark"] .action-note {
   color: var(--success);
 }
@@ -639,10 +599,6 @@ textarea {
 
 .panel h3 {
   letter-spacing: -.3px;
-}
-
-.panel-heading > strong {
-  letter-spacing: -.8px;
 }
 
 .chart-placeholder {
@@ -1196,9 +1152,6 @@ textarea {
 }
 
 /* ── Tableau de bord candidat ──────────────────────────────────────────── */
-.dashboard-intro .eyebrow {
-  margin-bottom: 6px;
-}
 
 .dashboard-shell .workspace,
 .dashboard-shell .content {
@@ -1207,68 +1160,6 @@ textarea {
 
 .dashboard-shell .app-header {
   background: color-mix(in srgb, var(--card) 90%, transparent);
-}
-
-.dashboard-shell .welcome,
-:root[data-theme="dark"] .dashboard-shell .welcome {
-  border-radius: var(--pro-radius-lg);
-  border-color: var(--pro-border-strong);
-  box-shadow: var(--pro-shadow-md);
-}
-
-.dashboard-shell .welcome h2 {
-  letter-spacing: -1px;
-}
-
-.dashboard-shell .progress-panel,
-.dashboard-shell .next-panel {
-  border-radius: var(--pro-radius-lg);
-  box-shadow: var(--pro-shadow-sm);
-}
-
-.dashboard-shell .progress-panel {
-  background:
-    radial-gradient(420px 180px at 100% 0%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 72%),
-    linear-gradient(135deg, color-mix(in srgb, var(--primary) 3%, var(--card)), var(--card));
-}
-
-.dashboard-shell .next-panel {
-  background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
-  border-color: transparent;
-  color: #fff;
-}
-
-.dashboard-shell .next-panel .text-button {
-  color: #fff;
-}
-
-.quick-card {
-  border-radius: var(--pro-radius-lg);
-  transition: transform .2s var(--pro-ease), box-shadow .2s var(--pro-ease), border-color .2s var(--pro-ease);
-}
-
-.quick-card:hover {
-  border-color: var(--pro-border-strong);
-  box-shadow: var(--pro-shadow-md);
-  transform: translateY(-2px);
-}
-
-.quick-card strong {
-  font-weight: 800;
-  letter-spacing: -.7px;
-}
-
-.quote-card {
-  border-radius: var(--pro-radius-lg);
-  box-shadow: var(--pro-shadow-sm);
-}
-
-.progress-track {
-  border-radius: 999px;
-}
-
-.progress-track span {
-  border-radius: 999px;
 }
 
 .steps b {
@@ -1804,62 +1695,15 @@ textarea {
   font-size: 11.5px;
 }
 
-.quiz-box,
 .appointment-box {
   gap: 12px;
   padding-top: 16px;
   border-top: 1px dashed var(--border);
 }
 
-.quiz-box {
-  margin-bottom: 16px;
-  padding-bottom: 0;
-  border-top: 0;
-}
-
-.quiz-box-head strong,
 .appointment-box-head strong {
   font-size: 13px;
   color: var(--foreground);
-}
-
-.quiz-box-head small {
-  color: var(--muted-fg);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.quiz-questions {
-  gap: 11px;
-}
-
-.quiz-questions fieldset {
-  margin: 0;
-  padding: 13px 15px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--pro-surface-soft);
-}
-
-.quiz-questions legend {
-  padding: 0 6px;
-  color: var(--foreground);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-.quiz-questions label {
-  gap: 9px;
-  padding: 3px 0;
-  color: var(--foreground);
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.quiz-questions input {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--primary);
 }
 
 .appointment-current {
@@ -2197,44 +2041,6 @@ textarea {
   box-shadow: var(--pro-shadow-md);
 }
 
-.chat-head {
-  gap: 14px;
-  padding: 18px 22px;
-  border-bottom: 1px solid var(--border);
-}
-
-.chat-head h2,
-.chat-head h3 {
-  color: var(--foreground);
-  font-size: 20px;
-  letter-spacing: -.4px;
-}
-
-.chat-head .eyebrow {
-  margin-bottom: 5px;
-}
-
-.chat-title > div > p:last-child {
-  color: var(--muted-fg);
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
-.rag-toggle {
-  padding: 6px 10px;
-  border: 1px solid var(--pro-border-soft);
-  border-radius: 999px;
-  color: var(--muted-fg);
-  background: var(--pro-surface-soft);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.rag-toggle input[type="checkbox"] {
-  accent-color: var(--primary);
-}
-
 .chat-history {
   border-bottom: 1px solid var(--border);
   background: var(--pro-surface-soft);
@@ -2304,11 +2110,6 @@ textarea {
   color: var(--muted-fg);
   font-size: 10px;
   line-height: 1.4;
-}
-
-.message-meta {
-  gap: 8px;
-  margin-top: 7px;
 }
 
 .sources-toggle.link-btn {
@@ -2447,15 +2248,6 @@ textarea {
   box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 26%, transparent);
 }
 
-.chat-error {
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--danger) 26%, transparent);
-  border-radius: 10px;
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 9%, var(--card));
-  font-size: 12px;
-}
-
 .typing {
   margin-left: 0;
   color: var(--muted-fg);
@@ -2483,53 +2275,10 @@ textarea {
   padding: clamp(14px, 2.2vw, 28px) clamp(14px, 2.4vw, 34px) 34px;
 }
 
-.admin-workspace > .admin-shell-header,
 .admin-workspace > .admin-view-enter {
   width: 100%;
   max-width: 1320px;
   margin-inline: auto;
-}
-
-.admin-workspace > .admin-shell-header {
-  position: sticky;
-  top: 12px;
-  z-index: 25;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  margin-bottom: 20px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--card) 88%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: var(--pro-shadow-sm);
-}
-
-.admin-shell-page-title {
-  margin: 0;
-  color: var(--foreground);
-  font-size: clamp(1.15rem, 2vw, 1.4rem);
-  letter-spacing: -.6px;
-  line-height: 1.2;
-}
-
-.admin-shell-actions {
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.admin-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 68%, #8b5cf6));
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--primary) 22%, transparent);
-  font-size: .8rem;
-  font-weight: 800;
 }
 
 .admin-topbar {
@@ -3357,51 +3106,6 @@ textarea {
   border-left-color: var(--orange);
 }
 
-/* Bannière de rattachement de session */
-.claim-banner {
-  padding: 1rem 1.25rem;
-  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
-  border-radius: 14px;
-  background: var(--card);
-  box-shadow: var(--pro-shadow-lg);
-}
-
-.claim-banner p {
-  color: var(--foreground);
-  font-size: .88rem;
-  line-height: 1.5;
-}
-
-.claim-banner .btn-primary,
-.claim-banner .btn-secondary {
-  min-height: 36px;
-  padding: .5rem .85rem;
-  border-radius: 9px;
-  font-size: .76rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.claim-banner .btn-primary {
-  border: 1px solid var(--primary);
-  color: var(--primary-fg);
-  background: var(--primary);
-}
-
-.claim-banner .btn-secondary {
-  border: 1px solid var(--border);
-  color: var(--foreground);
-  background: var(--card);
-}
-
-.claim-banner .claim-success {
-  color: var(--success);
-}
-
-.claim-banner .claim-error {
-  color: var(--danger);
-}
-
 /* ── Équivalences : harmonisation légère sans toucher à la refonte ─────── */
 .eq-page .eq-card {
   box-shadow: var(--pro-shadow-sm);
@@ -3457,11 +3161,6 @@ textarea {
     letter-spacing: -1px;
   }
 
-  .admin-workspace > .admin-shell-header {
-    top: 8px;
-    padding: 10px 12px;
-  }
-
   .public-header {
     height: 68px;
   }
@@ -3478,11 +3177,6 @@ textarea {
   .method,
   .institutions {
     padding-block: 56px;
-  }
-
-  .chat-head {
-    flex-wrap: wrap;
-    padding: 15px 16px;
   }
 
   .messages {

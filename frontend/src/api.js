@@ -1,10 +1,9 @@
 const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
 
 async function request(path, options = {}) {
-  const token = localStorage.getItem('smartcampus_token')
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
+    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...options.headers },
   })
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -28,23 +27,19 @@ export const api = {
   googleLogin: (credential) => request('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential }) }),
   programs: () => request('/api/programs'),
   programCatalogue: () => request('/api/program-catalogue'),
-
   recommendations: () => request('/api/recommendations'),
   profile: () => request('/api/profile'),
   profileOptions: () => request('/api/profile/options'),
   updateProfile: (data) => request('/api/profile', { method: 'PUT', body: JSON.stringify(data) }),
   applications: () => request('/api/applications'),
-  application: (id) => request(`/api/applications/${id}`),
   apply: (program_id, phone) => request('/api/applications', { method: 'POST', body: JSON.stringify({ program_id, phone, consent: true }) }),
   myQuizzes: () => request('/api/quizzes/mine'),
   startPersonalizedQuiz: (orientation, filiere_id, conversation_context = []) => request('/api/quizzes', { method: 'POST', body: JSON.stringify({ orientation, filiere_id: filiere_id || null, conversation_context }) }),
-  adminQuizzes: () => request('/api/admin/quizzes'),
   // SA-73 — Rendez-vous (candidat)
   requestAppointment: (applicationId, scheduledAt) => request(`/api/applications/${applicationId}/appointment`, { method: 'POST', body: JSON.stringify({ scheduled_at: scheduledAt }) }),
   rescheduleAppointment: (applicationId, scheduledAt) => request(`/api/applications/${applicationId}/appointment`, { method: 'PUT', body: JSON.stringify({ scheduled_at: scheduledAt }) }),
   acceptAppointmentProposal: (applicationId) => request(`/api/applications/${applicationId}/appointment/accept-proposal`, { method: 'POST' }),
   cancelAppointment: (applicationId) => request(`/api/applications/${applicationId}/appointment`, { method: 'DELETE' }),
-  createQuiz: (applicationId) => request(`/api/applications/${applicationId}/quiz`, { method: 'POST' }),
   submitQuiz: (quizId, answers) => request(`/api/quizzes/${quizId}/submit`, { method: 'POST', body: JSON.stringify({ answers }) }),
   // SA-73 — Rendez-vous et candidatures (staff)
   adminAppointments: (status) => request(`/api/admin/appointments${status ? `?status=${encodeURIComponent(status)}` : ''}`),
@@ -52,15 +47,13 @@ export const api = {
   adminRescheduleAppointment: (id, payload) => request(`/api/admin/appointments/${id}/reschedule`, { method: 'PUT', body: JSON.stringify(payload) }),
   adminApplication: (id) => request(`/api/admin/applications/${id}`),
   conversations: () => request('/api/conversations'),
-  chat: (message, conversation_id) => request('/api/chat', { method: 'POST', body: JSON.stringify({ message, conversation_id }) }),
   dashboard: () => request('/api/dashboard'),
 
   // --- RAG (base de connaissances IIT Sfax) ---
   ragStatus: () => request('/api/rag/status'),
-  ragDepartments: () => request('/api/rag/departments'),
-  ragDocuments: () => request('/api/rag/documents'),
   ragChat: (message, conversation_id) => request('/api/rag/chat', { method: 'POST', body: JSON.stringify({ message, conversation_id }) }),
-  ragChatGuest: (message, history = []) => request('/api/rag/chat/guest', { method: 'POST', body: JSON.stringify({ message, history }) }),
+  // Dictée vocale
+  transcribe: (audio) => sendForm('/api/speech/transcribe', { file: audio }, 'La transcription a échoué.'),
   ragRebuild: () => request('/api/rag/rebuild', { method: 'POST' }),
   // SA-56/SA-58 — Évaluation qualité RAG (questions SA-57 déjà préparées dans rag_eval_questions.json)
   ragEval: () => request('/api/rag/eval', { method: 'POST' }),
@@ -74,86 +67,13 @@ export const api = {
   createOption: (filiereId, payload) => request(`/api/admin/filieres/${filiereId}/options`, { method: 'POST', body: JSON.stringify(payload) }),
   updateOption: (optionId, payload) => request(`/api/admin/options/${optionId}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteOption: (optionId) => request(`/api/admin/options/${optionId}`, { method: 'DELETE' }),
-  filiereDocs: (slug) => request(`/api/admin/filieres/${slug}/docs`),
   adminRagDocuments: () => request('/api/admin/rag/documents'),
-  adminRagDocument: (documentId) => request(`/api/admin/rag/documents/${documentId}`),
-  updateRagDocument: (documentId, payload) => {
-    const token = localStorage.getItem('smartcampus_token')
-    const formData = new FormData()
-    Object.entries(payload).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        formData.append(key, value instanceof File ? value : String(value))
-      }
-    })
-    return fetch(`${API_URL}/api/admin/rag/documents/${documentId}`, {
-      method: 'PUT',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: formData,
-    }).then(async response => {
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        throw new Error(typeof body.detail === 'string' ? body.detail : 'Erreur lors de la modification.')
-      }
-      return body
-    })
-  },
+  updateRagDocument: (documentId, payload) => sendForm(`/api/admin/rag/documents/${documentId}`, payload, 'Erreur lors de la modification.', 'PUT'),
   deleteRagDocument: (documentId) => request(`/api/admin/rag/documents/${documentId}`, { method: 'DELETE' }),
   reindexRagDocument: (documentId) => request(`/api/admin/rag/documents/${documentId}/reindex`, { method: 'POST' }),
-  adminStats: () => request('/api/admin/stats'),
-  createRagDocument: (payload) => {
-    const token = localStorage.getItem('smartcampus_token')
-    const formData = new FormData()
-    Object.entries(payload).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') formData.append(k, v instanceof File ? v : String(v))
-    })
-    return fetch(`${API_URL}/api/admin/rag/documents`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: formData,
-    }).then(async res => {
-      const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Erreur lors de la création.')
-      return body
-    })
-  },
-  downloadRagDocument: async (documentId, filename) => {
-    const token = localStorage.getItem('smartcampus_token')
-    const response = await fetch(`${API_URL}/api/admin/rag/documents/${documentId}/file`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}))
-      throw new Error(typeof body.detail === 'string' ? body.detail : 'Téléchargement impossible.')
-    }
-    const blob = await response.blob()
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename || `document-${documentId}.pdf`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-  },
-  uploadDoc: (slug, file, optionId) => {
-    const token = localStorage.getItem('smartcampus_token')
-    const formData = new FormData()
-    formData.append('file', file)
-    if (optionId) formData.append('option_id', String(optionId))
-    return fetch(`${API_URL}/api/admin/filieres/${slug}/docs`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: formData,
-    }).then(async res => {
-      const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(body.detail || 'Erreur lors de l\'upload.')
-      return body
-    })
-  },
-  deleteDoc: (slug, filename) => request(`/api/admin/filieres/${slug}/docs/${encodeURIComponent(filename)}`, { method: 'DELETE' }),
-  rebuildFiliereIndex: (slug) => request(`/api/admin/filieres/${slug}/rebuild`, { method: 'POST' }),
+  createRagDocument: (payload) => sendForm('/api/admin/rag/documents', payload, 'Erreur lors de la création.'),
+  downloadRagDocument: (documentId, filename) => downloadFile(`/api/admin/rag/documents/${documentId}/file`, filename || `document-${documentId}.pdf`),
   adminPrograms: () => request('/api/admin/programs'),
-  adminDashboard: () => request('/api/dashboard'),
 
   // --- SA-69 : équivalences académiques ---
   equivalencePrograms: () => request('/api/equivalences/programs'),
@@ -163,9 +83,8 @@ export const api = {
   updateEquivalence: (id, payload) => request(`/api/equivalences/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   analyzeEquivalence: (id) => request(`/api/equivalences/${id}/analyze`, { method: 'POST' }),
   submitEquivalence: (id) => request(`/api/equivalences/${id}/submit`, { method: 'POST' }),
-  uploadEquivalenceTranscript: (id, file) => uploadFile(`/api/equivalences/${id}/transcript`, file),
+  uploadEquivalenceTranscript: (id, file) => sendForm(`/api/equivalences/${id}/transcript`, { file }, "Erreur lors de l'envoi du fichier."),
   downloadEquivalenceReport: (id) => downloadFile(`/api/equivalences/${id}/report`, `equivalence-${id}.pdf`),
-  downloadEquivalenceTranscript: (id, filename) => downloadFile(`/api/equivalences/${id}/transcript`, filename),
   adminEquivalences: (status) => request(`/api/admin/equivalences${status ? `?status=${encodeURIComponent(status)}` : ''}`),
   adminEquivalence: (id) => request(`/api/admin/equivalences/${id}`),
   reviewEquivalenceMatch: (id, matchId, payload) => request(`/api/admin/equivalences/${id}/matches/${matchId}`, { method: 'PUT', body: JSON.stringify(payload) }),
@@ -189,12 +108,16 @@ function authHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-async function uploadFile(path, file) {
+// Envoi multipart : le navigateur fixe lui-même l'en-tête Content-Type.
+async function sendForm(path, fields, failure, method = 'POST') {
   const formData = new FormData()
-  formData.append('file', file)
-  const response = await fetch(`${API_URL}${path}`, { method: 'POST', headers: authHeaders(), body: formData })
+  Object.entries(fields).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return
+    formData.append(key, value instanceof Blob ? value : String(value))
+  })
+  const response = await fetch(`${API_URL}${path}`, { method, headers: authHeaders(), body: formData })
   const body = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : "Erreur lors de l'envoi du fichier.")
+  if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : failure)
   return body
 }
 

@@ -14,9 +14,11 @@ from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from typing import Optional
 
+from sqlalchemy import and_, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .language import arabizi_to_french
 from .models import Application, Appointment, Program, User
 from .services import normalize
 
@@ -26,9 +28,6 @@ APPOINTMENT_STATUS_LABELS = {
     "confirmed": "confirmé",
     "cancelled": "annulé",
     "completed": "terminé",
-}
-APPLICATION_STATUS_LABELS = {
-    "submitted": "préinscription enregistrée",
 }
 
 STATUS_QUERY = re.compile(
@@ -98,7 +97,45 @@ def quiz_out(quiz) -> Optional[dict]:
         "score": quiz.score,
         "total": len(questions),
         "submitted": quiz.score is not None,
+        "orientation": quiz.orientation,
+        "submitted_at": _iso_utc(quiz.submitted_at) if quiz.submitted_at else None,
     }
+
+
+def quizzes_for_applications(db: Session, rows: list[tuple]) -> dict:
+    """QCM à afficher pour chaque couple (candidature, programme).
+
+    Le QCM personnalisé appartient au candidat et non à une candidature : on prend son
+    dernier QCM soumis pour le même établissement, sinon un QCM sans établissement.
+    Celui d'un autre établissement n'est jamais affiché.
+    """
+    from .models import Quiz
+
+    if not rows:
+        return {}
+    quizzes = db.query(Quiz).filter(or_(
+        Quiz.application_id.in_([application.id for application, _ in rows]),
+        and_(
+            Quiz.application_id.is_(None),
+            Quiz.user_id.in_({application.user_id for application, _ in rows}),
+        ),
+    )).all()
+    found = {}
+    for application, program in rows:
+        institution = program.institution if program else None
+        candidates = [
+            quiz for quiz in quizzes
+            if quiz.application_id == application.id
+            or quiz.application_id is None and quiz.user_id == application.user_id
+            and quiz.institution in (None, institution)
+        ]
+        if candidates:
+            found[application.id] = max(candidates, key=lambda quiz: (
+                quiz.score is not None,
+                quiz.application_id is not None or quiz.institution is not None,
+                quiz.id,
+            ))
+    return found
 
 
 def application_out(
@@ -256,9 +293,7 @@ def _application_summary(db: Session, application: Application) -> dict:
         .filter_by(application_id=application.id)
         .first()
     )
-    from .models import Quiz
-
-    quiz = db.query(Quiz).filter_by(application_id=application.id).first()
+    quiz = quizzes_for_applications(db, [(application, program)]).get(application.id)
     return {
         "id": application.id,
         "program_id": application.program_id,
@@ -583,7 +618,7 @@ def handle_candidate_action(
     """Détecte une démarche SA-73 et renvoie la réponse + l'action front."""
     if getattr(user, "role", "candidate") != "candidate":
         return None
-    normalized = normalize(message)
+    normalized = normalize(arabizi_to_french(message))
     if APPOINTMENT_INTENT.search(normalized) and APPOINTMENT_MANAGE_INTENT.search(
         normalized
     ):

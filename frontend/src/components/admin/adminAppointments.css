@@ -207,6 +207,10 @@
   align-content: start;
 }
 
+.admin-detail-card--wide {
+  grid-column: 1 / -1;
+}
+
 .admin-detail-card h4 {
   margin: 0;
   font-size: 0.85rem;

@@ -480,7 +480,7 @@ def test_personalized_quiz_score_reaches_admin_with_candidate_context(client, mo
     ]
     agent_context = {}
 
-    def generate_questions(orientation, profile, conversation_context):
+    def generate_questions(orientation, profile, conversation_context, formation=None):
         agent_context["orientation"] = orientation
         agent_context["profile"] = profile
         agent_context["conversation_context"] = conversation_context
@@ -571,27 +571,59 @@ def test_personalized_quiz_score_reaches_admin_with_candidate_context(client, mo
         headers=candidate_headers,
     )
     assert duplicate.status_code == 409
-    assert http.get("/api/admin/quizzes", headers=candidate_headers).status_code == 403
 
     candidate_results = http.get("/api/quizzes/mine", headers=candidate_headers)
     assert candidate_results.status_code == 200
     assert candidate_results.json()[0]["score"] == QUIZ_QUESTIONS_COUNT
 
-    admin_results = http.get("/api/admin/quizzes", headers=staff_headers)
-    assert admin_results.status_code == 200, admin_results.text
-    result = admin_results.json()[0]
-    assert result["candidate"]["email"] == "candidate@example.test"
-    assert result["score"] == QUIZ_QUESTIONS_COUNT
-    assert result["profile"]["academic_level"] == "Licence 2"
-    assert result["profile"]["interests"] == "Génie logiciel et intelligence artificielle"
-    assert len(result["equivalence_requests"]) == 1
-    assert result["report"]["percentage"] == 100
+
+def test_application_shows_the_candidate_personalized_quiz(client):
+    http, candidate_headers, staff_headers, _, program_ids, engine = client
+    created = http.post(
+        "/api/applications",
+        json={"program_id": program_ids["Génie logiciel et IA"], "phone": "55123456", "consent": True},
+        headers=candidate_headers,
+    )
+    assert created.status_code in (200, 201), created.text
+    application_id = created.json()["id"]
+
+    def add_quiz(institution, score):
+        with Session(engine) as db:
+            user_id = db.get(Application, application_id).user_id
+            quiz = Quiz(
+                user_id=user_id, institution=institution, orientation="Data",
+                questions=[{}] * 10, score=score,
+                report={"percentage": score * 10} if score is not None else None,
+            )
+            db.add(quiz)
+            db.commit()
+            return quiz.id
+
+    def shown():
+        detail = http.get(f"/api/admin/applications/{application_id}", headers=staff_headers).json()
+        rows = http.get("/api/dashboard", headers=staff_headers).json()["applications"]
+        mine = http.get("/api/applications", headers=candidate_headers).json()
+        summary = {key: value for key, value in (detail["quiz"] or {}).items() if key != "report"}
+        for items in (rows, mine):
+            assert summary == (next(row for row in items if row["id"] == application_id)["quiz"] or {})
+        return detail["quiz"]
+
+    assert shown() is None
+    add_quiz("ISB", 9)
+    assert shown() is None  # Autre établissement : non affiché.
+    add_quiz(None, 5)
+    assert shown()["score"] == 5
+    submitted = add_quiz("IIT", 6)
+    add_quiz("IIT", None)  # Un QCM commencé ne masque pas le dernier résultat.
+    quiz = shown()
+    assert (quiz["id"], quiz["score"], quiz["total"], quiz["submitted"]) == (submitted, 6, 10, True)
+    assert quiz["orientation"] == "Data" and quiz["report"] == {"percentage": 60}
 
 
 def test_personalized_quiz_returns_unavailable_when_agent_fails(client, monkeypatch):
     http, candidate_headers, _, _, _, _ = client
 
-    def fail_generation(orientation, profile, conversation_context):
+    def fail_generation(orientation, profile, conversation_context, formation=None):
         raise main.QuizAgentError("model unavailable")
 
     monkeypatch.setattr(main.quiz_agent, "generate_questions", fail_generation)

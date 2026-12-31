@@ -142,9 +142,7 @@
   padding: 14px 0;
 }
 
-.action-success-box,
-.quiz-result,
-.quiz-score-box {
+.quiz-result {
   border-color: color-mix(in srgb, var(--success) 30%, var(--border));
   background: color-mix(in srgb, var(--success) 9%, var(--card));
 }
@@ -268,40 +266,6 @@
     padding-left: 62px;
     padding-right: 12px;
   }
-}
-
-.admin-shell-page-title {
-  color: var(--foreground);
-  font-size: 22px;
-  letter-spacing: -.5px;
-}
-
-.admin-shell-actions .icon-button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  color: var(--muted-fg);
-  background: var(--card);
-  box-shadow: var(--pro-shadow-sm);
-  cursor: pointer;
-}
-
-.admin-shell-actions .icon-button:hover {
-  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
-  color: var(--primary);
-  background: var(--primary-soft);
-}
-
-.admin-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #2b4c7e;
-  box-shadow: 0 6px 16px rgba(30, 58, 95, .28);
 }
 
 .admin-hero {

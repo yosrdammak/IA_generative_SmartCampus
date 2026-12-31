@@ -1,26 +1,27 @@
+import logging
+import mimetypes
 import os
 import re
-import mimetypes
-import logging
 import secrets
 import time
-from uuid import uuid4
-from datetime import datetime, timezone
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Annotated, Literal, Optional
+from uuid import uuid4
+
 import httpx
-from fastapi import FastAPI, Depends, HTTPException, Request, UploadFile, File, Form, BackgroundTasks
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
+from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, Response
+from sqlalchemy.orm import Session
 
-from pathlib import Path
-from .agentic_rag import DATA_DIR, DEPARTMENTS, HISTORY_MESSAGES, HISTORY_MESSAGE_CHARS
+from .agentic_rag import DATA_DIR, DEPARTMENTS, HISTORY_MESSAGES, HISTORY_MESSAGE_CHARS, department_for_document
 from .config import CORS_ORIGINS, GOOGLE_CLIENT_ID
-
-RAG_DOCS_ROOT = DATA_DIR / "filieres"
 from .seed import seed_demo
 from .services import (
     chat_reply,
@@ -39,9 +40,6 @@ from .rag_service import (
     rag_status as get_rag_status,
     rebuild_index,
 )
-from .agentic_rag import department_for_document
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Annotated, Literal, Optional
 from .database import get_db, SessionLocal
 from .models import (
     User,
@@ -61,25 +59,35 @@ from .preinscription import (
     appointment_out,
     application_out,
     handle_candidate_action,
+    quiz_out,
+    quizzes_for_applications,
     validate_scheduled_at,
 )
 from .programs_sync import sync_filiere_programs
 from .security import hash_password, verify_password, token, current_user, staff
 from .quiz_agent import PersonalizedQuizAgent, QuizAgentError
 from .quiz_engine import evaluate_answers, public_questions
+from .language import message_language, to_french
+from .speech import MAX_AUDIO_BYTES, SpeechError, transcribe
 from .orientation import (
     answer_orientation_request,
+    asks_facts,
+    best_program_line,
     consult_published_programs,
+    conversation_exclusions,
+    decide_orientation,
+    grades_notice,
     is_orientation_request,
-    orientation_reply,
-    rag_program_matches,
+    second_cycle_notice,
 )
+from .orientation_rules import profile_from_text, read_exclusions, target_tracks
 from .equivalence_api import (
     router as equivalence_router,
     REQUEST_STATUS_LABELS as EQUIVALENCE_STATUS_LABELS,
     DECISION_LABELS as EQUIVALENCE_DECISION_LABELS,
 )
 
+RAG_DOCS_ROOT = DATA_DIR / "filieres"
 quiz_agent = PersonalizedQuizAgent()
 
 
@@ -95,7 +103,6 @@ async def lifespan(app: FastAPI):
         if sync_filiere_programs(db):
             db.commit()
     yield
- 
 
 
 app = FastAPI(title="SmartCampus AI API", version="1.0.0", lifespan=lifespan)
@@ -478,11 +485,15 @@ def recommendations(u: User = Depends(current_user), db: Session = Depends(get_d
         "disclaimer": "Compatibilité indicative. Seule l’administration décide de l’admission.",
         "missing_profile_fields": result["missing_profile_fields"],
         "recommendations": [
-            {"program": program_out(program), **match}
+            {"program": program_out(program), **{k: v for k, v in match.items() if k != "verdict"}}
             for program, match in result["recommendations"]
         ],
         "excluded": [
-            {"program": program_out(program), "reasons": match["ineligibility_reasons"]}
+            {
+                "program": program_out(program),
+                "label": match["label"],
+                "reasons": match["ineligibility_reasons"],
+            }
             for program, match in result["excluded"]
         ],
     }
@@ -525,7 +536,16 @@ def chat(v: ChatIn, u: User = Depends(current_user), db: Session = Depends(get_d
     )
     profile = ensure_profile(db, u)
     t0 = time.perf_counter()
-    orientation = answer_orientation_request(db, profile, v.message)
+    previous = (
+        db.query(Message.text)
+        .filter_by(conversation_id=c.id, sender="user")
+        .order_by(Message.id.desc())
+        .limit(HISTORY_MESSAGES)
+        .all()[::-1] if c.id is not None else []
+    )
+    # Un refus exprimé plus tôt reste valable dans la réponse de secours.
+    exclusions = conversation_exclusions([*(text for (text,) in previous), v.message])
+    orientation = answer_orientation_request(db, profile, v.message, exclusions=exclusions)
     if orientation is not None:
         reply, mode = orientation["reply"], orientation["mode"]
     else:
@@ -603,10 +623,7 @@ def my_applications(u: User = Depends(current_user), db: Session = Depends(get_d
         .filter(Appointment.application_id.in_(application_ids))
         .all()
     }
-    quizzes = {
-        q.application_id: q
-        for q in db.query(Quiz).filter(Quiz.application_id.in_(application_ids)).all()
-    }
+    quizzes = quizzes_for_applications(db, [(a, programs.get(a.program_id)) for a in applications])
     return [
         application_out(
             a,
@@ -626,8 +643,9 @@ def get_application(
 ):
     a = owned(db, Application, application_id, u)
     appointment = db.query(Appointment).filter_by(application_id=a.id).first()
-    quiz = db.query(Quiz).filter_by(application_id=a.id).first()
-    return application_out(a, db.get(Program, a.program_id), appointment, quiz)
+    program = db.get(Program, a.program_id)
+    quiz = quizzes_for_applications(db, [(a, program)]).get(a.id)
+    return application_out(a, program, appointment, quiz)
 
 
 # Illustrative quiz only: never present it as an official IIT/ISB assessment.
@@ -748,7 +766,8 @@ def create_personalized_quiz(
     orientation = (v.orientation or profile_orientation or "Compétences générales").strip()
     try:
         questions = quiz_agent.generate_questions(
-            orientation, _profile_out(profile), v.conversation_context
+            orientation, _profile_out(profile), v.conversation_context,
+            formation=f"{filiere.etablissement} {filiere.label}" if filiere else None,
         )
     except QuizAgentError as exc:
         raise HTTPException(
@@ -771,52 +790,6 @@ def create_personalized_quiz(
         "questions": public_questions(quiz.questions),
         "total": len(quiz.questions),
     }
-
-
-@app.get("/api/admin/quizzes")
-def admin_quizzes(
-    u: User = Depends(staff), db: Session = Depends(get_db)
-):
-    query = db.query(Quiz).filter(Quiz.user_id.is_not(None))
-    if u.role == "academic_iit":
-        query = query.filter(Quiz.institution == "IIT")
-    elif u.role == "academic_isb":
-        query = query.filter(Quiz.institution == "ISB")
-
-    items = []
-    for quiz in query.order_by(Quiz.id.desc()).all():
-        candidate = db.get(User, quiz.user_id)
-        equivalence_query = db.query(EquivalenceRequest).filter_by(
-            user_id=quiz.user_id
-        )
-        if u.role in ("academic_iit", "academic_isb"):
-            institution = "IIT" if u.role == "academic_iit" else "ISB"
-            equivalence_query = equivalence_query.join(
-                Program, EquivalenceRequest.program_id == Program.id
-            ).filter(Program.institution == institution)
-        items.append({
-            "id": quiz.id,
-            "orientation": quiz.orientation,
-            "institution": quiz.institution,
-            "score": quiz.score,
-            "total": len(quiz.questions),
-            "report": quiz.report,
-            "submitted_at": _iso_dt(quiz.submitted_at),
-            "created_at": _iso_dt(quiz.created_at),
-            "candidate": {
-                "id": candidate.id,
-                "full_name": candidate.full_name,
-                "email": candidate.email,
-            } if candidate else None,
-            "profile": quiz.profile_snapshot,
-            "equivalence_requests": [
-                _equivalence_summary(db, request)
-                for request in equivalence_query.order_by(
-                    EquivalenceRequest.id.desc()
-                ).all()
-            ],
-        })
-    return items
 
 
 @app.post("/api/applications/{application_id}/appointment")
@@ -1127,7 +1100,7 @@ def admin_application_detail(
 ):
     application, program = _scoped_application_row(db, u, application_id)
     appointment = db.query(Appointment).filter_by(application_id=application.id).first()
-    quiz = db.query(Quiz).filter_by(application_id=application.id).first()
+    quiz = quizzes_for_applications(db, [(application, program)]).get(application.id)
     candidate = db.get(User, application.user_id)
     profile = db.query(Profile).filter_by(user_id=application.user_id).first()
     eq_query = db.query(EquivalenceRequest).filter_by(user_id=application.user_id)
@@ -1139,6 +1112,7 @@ def admin_application_detail(
     equivalence_requests = eq_query.order_by(EquivalenceRequest.id.desc()).all()
     return {
         **application_out(application, program, appointment, quiz),
+        "quiz": {**quiz_out(quiz), "report": quiz.report} if quiz else None,
         "candidate": {
             "id": candidate.id,
             "full_name": candidate.full_name,
@@ -1175,16 +1149,7 @@ def dashboard(u: User = Depends(staff), db: Session = Depends(get_db)):
         if application_ids
         else {}
     )
-    quizzes = (
-        {
-            q.application_id: q
-            for q in db.query(Quiz)
-            .filter(Quiz.application_id.in_(application_ids))
-            .all()
-        }
-        if application_ids
-        else {}
-    )
+    quizzes = quizzes_for_applications(db, rows)
     equivalence_by_user: dict[int, list[dict]] = {}
     if user_ids:
         eq_query = db.query(EquivalenceRequest).filter(
@@ -1352,62 +1317,38 @@ def rag_document_file(document_id: str):
     return FileResponse(path, media_type="application/pdf", filename=path.name)
 
 
-def _candidate_profile_summary(profile: Profile) -> Optional[str]:
-    subject_grades = ", ".join(
-        f"{SUBJECTS.get(subject, subject)} : {grade}/20"
-        for subject, grade in sorted((profile.subject_grades or {}).items())
+def _answer_candidate_question(db: Session, profile: Optional[Profile], history: list[dict], question: str) -> dict:
+    written, question = question, to_french(question)
+    # Les règles lisent le français : les mots arabes connus sont remplacés.
+    history = [
+        {**message, "text": to_french(message["text"])} if message["sender"] == "user" else message for message in history
+    ]
+    user_messages = [message["text"] for message in history if message["sender"] == "user"]
+
+    known, target = profile_from_text([*user_messages, question], profile)
+    # Langue du message ; celle du profil s'il est trop court pour savoir.
+    language = known.preferred_language = message_language(written, known.preferred_language or "fr")
+    exclusions = conversation_exclusions([*user_messages, question])
+    target = read_exclusions(target)[1]
+    intro, asked = "", question
+    if is_orientation_request(question) and asks_facts(question):
+        # Question mixte : les règles donnent le conseil, les documents les faits.
+        if target_tracks(target):
+            intro = second_cycle_notice(known, target, language)
+        else:
+            name, intro = best_program_line(consult_published_programs(db, known, exclusions), language)
+            asked = f"{question} (formation concernée : {name})" if name else question
+
+    # L'agent reconnaît lui-même un conseil ; il demande alors leur décision aux règles.
+    result = rag_answer(
+        asked, language=language, history=history, profile=known,
+        decide=lambda text: decide_orientation(db, known, text, user_messages, exclusions),
     )
-    fields = (
-        ("Section du bac", BAC_SECTIONS.get(profile.bac_section, profile.bac_section)),
-        ("Moyenne du bac", f"{profile.bac_average}/20" if profile.bac_average is not None else None),
-        ("Notes par matière", subject_grades),
-        ("Centres d’intérêt", profile.interests),
-        ("Objectif professionnel", profile.goals),
-        ("Budget annuel max", f"{profile.max_budget} DT" if profile.max_budget is not None else None),
-        ("Durée souhaitée", f"{profile.study_duration} ans" if profile.study_duration else None),
-        ("Ville préférée", profile.city),
-        ("Style d’apprentissage", profile.learning_style),
-    )
-    return "\n".join(f"- {label} : {value}" for label, value in fields if value) or None
-
-
-def _answer_candidate_question(db: Session, profile: Profile, conversation: Conversation, question: str) -> dict:
-    catalogue = consult_published_programs(db, profile)
-    matches = rag_program_matches(catalogue)
-    explicit_orientation = is_orientation_request(question)
-    result = {}
-
-    if matches or not explicit_orientation:
-        history = []
-        if conversation.id is not None:
-            recent = (
-                db.query(Message.sender, Message.text)
-                .filter_by(conversation_id=conversation.id)
-                .order_by(Message.id.desc())
-                .limit(HISTORY_MESSAGES)
-                .all()
-            )
-            history = [{"sender": sender, "text": text} for sender, text in reversed(recent)]
-        result = rag_answer(
-            question,
-            language=profile.preferred_language,
-            candidate_profile=_candidate_profile_summary(profile) if matches else None,
-            compatible_programs=matches,
-            history=history,
-        )
-        needs_orientation = result.get("personalized", False)
-        if result["mode"] != "rag_error" and not (needs_orientation and not matches):
-            if result.get("sources") or not (explicit_orientation or needs_orientation):
-                return result
-
-    if explicit_orientation or result.get("personalized"):
-        return {
-            "reply": orientation_reply(catalogue, profile.preferred_language),
-            "sources": [],
-            "steps": [*result.get("steps", []), "consult_published_programs"],
-            "mode": "orientation",
-        }
-    return result
+    if result["mode"] == "rag_error":
+        # Sans modèle, les règles répondent seules aux demandes de conseil.
+        return answer_orientation_request(db, profile, written, user_messages) or result
+    notice = grades_notice(profile, known, language) if intro or result["mode"] == "orientation" else ""
+    return {**result, "reply": "\n".join(filter(None, (intro, result["reply"], notice)))}
 
 
 @app.post("/api/rag/chat")
@@ -1444,7 +1385,8 @@ def rag_chat(
     if action_result is not None:
         result = action_result
     else:
-        result = _answer_candidate_question(db, profile, c, v.message)
+        history = [{"sender": sender, "text": text} for sender, text in history_rows]
+        result = _answer_candidate_question(db, profile, history, v.message)
     gen_sec = round(time.perf_counter() - t0, 1)
 
     # Sauvegarder dans la conversation
@@ -1473,14 +1415,23 @@ def rag_chat(
     }
 
 
+@app.post("/api/speech/transcribe")
+def transcribe_speech(file: UploadFile = File(...), u: User = Depends(current_user)):
+    """Transcrit une question dictée ; l'enregistrement n'est pas conservé."""
+    try:
+        return transcribe(file.file.read(MAX_AUDIO_BYTES + 1))
+    except SpeechError as exc:
+        raise HTTPException(exc.status, exc.detail) from exc
+
+
 @app.post("/api/rag/chat/guest")
-def rag_chat_guest(v: RagGuestChatIn):
+def rag_chat_guest(v: RagGuestChatIn, db: Session = Depends(get_db)):
     """
     Endpoint RAG pour les visiteurs non connectés (pas de sauvegarde en DB).
     """
     t0 = time.perf_counter()
-    result = rag_answer(
-        v.message, language="fr", history=[message.model_dump() for message in v.history],
+    result = _answer_candidate_question(
+        db, None, [message.model_dump() for message in v.history], v.message
     )
     gen_sec = round(time.perf_counter() - t0, 1)
     return {

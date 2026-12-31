@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.agentic_rag import (
+    FALLBACK,
     AgenticRAG,
     KnowledgeBase,
     _deduplicate_chunks,
@@ -237,7 +238,7 @@ def test_add_chunks_replaces_old_in_memory_version(monkeypatch):
     assert knowledge_base.by_id["IIT-001"] is new_chunk
 
 
-def test_grade_accepts_boolean_strings_and_verify_keeps_uncertain_answer():
+def test_grade_accepts_boolean_strings_and_verify_replaces_uncertain_answer():
     agent = AgenticRAG.__new__(AgenticRAG)
     agent._ask_json = lambda _prompt, _fallback: {"sufficient": "true"}
     doc = FakeDocument("Contenu", {"id": "IIT-001"})
@@ -245,63 +246,24 @@ def test_grade_accepts_boolean_strings_and_verify_keeps_uncertain_answer():
     assert grade["sufficient"] is True
 
     agent._ask_json = lambda _prompt, _fallback: {"grounded": "false"}
-    verification = agent._verify(
-        {"docs": [doc], "answer": "Réponse utile"}
-    )
-    assert verification["steps"] == ["verify: False"]
-    assert verification["answer"].startswith("Réponse utile")
-    assert "à vérifier" in verification["answer"]
+    agent._generate = lambda _state, _corrections: {"answer": "Réponse corrigée"}
+    verification = agent._verify({"question": "Question", "docs": [doc], "answer": "Réponse utile"})
+    assert verification["steps"][-1] == "réponse non confirmée"
+    assert (verification["answer"], verification["docs"]) == (FALLBACK, [])
 
     agent._ask_json = lambda _prompt, fallback: fallback
-    unverified = agent._verify({"docs": [doc], "answer": "Autre réponse"})
-    assert unverified["steps"] == ["verify: False"]
-    assert "à vérifier" in unverified["answer"]
+    unverified = agent._verify({"question": "Question", "docs": [doc], "answer": "Autre réponse"})
+    assert unverified["answer"] == FALLBACK
 
 
 def test_after_grade_generates_from_last_retrieval_if_passages_exist():
     state = {"sufficient": False, "attempts": 3, "docs": [FakeDocument("x", {})]}
     assert AgenticRAG._after_grade(state) == "generate"
 
-    personalized = {
-        "sufficient": False,
-        "attempts": 3,
-        "docs": [],
-        "personalized": True,
-        "compatible_programs": [{"name": "Génie logiciel", "eligible": True}],
-    }
-    assert AgenticRAG._after_grade(personalized) == "generate"
-    assert AgenticRAG._after_grade(personalized | {"personalized": False}) == "fallback"
-
 
 def test_parse_json_accepts_embedded_json_and_uses_fallback_for_invalid_output():
     assert _parse_json('résultat: {"dept": "tic"}', {}) == {"dept": "tic"}
     assert _parse_json("not json", {"intent": "kb"}) == {"intent": "kb"}
-
-
-def test_personalized_rrf_promotes_eligible_departments_without_filtering():
-    from app.agentic_rag import AgenticRAG, KnowledgeBase
-
-    agent = AgenticRAG.__new__(AgenticRAG)
-    agent.kb = KnowledgeBase.__new__(KnowledgeBase)
-    agent.kb.by_id = {
-        name: FakeDocument(name, {"id": name, "dept": dept})
-        for name, dept in (("Général", "general"), ("Civil", "civil"), ("Logiciel", "tic"))
-    }
-    agent.kb.rankings = lambda query, dept: [["Général", "Civil", "Logiciel"]]
-    agent._ask_json = lambda *args: {}
-    programs = [
-        {"name": "Génie logiciel", "institution": "IIT", "dept_key": "tic", "eligible": True},
-        {"name": "Génie civil", "institution": "IIT", "dept_key": "civil", "eligible": False},
-    ]
-    state = {"question": "Quelle formation pour moi ?", "dept": "civil", "compatible_programs": programs}
-    for personalized, expected in ((False, ["Général", "Civil", "Logiciel"]),
-                                   (True, ["Logiciel", "Général", "Civil"])):
-        state["personalized"] = personalized
-        rewritten = agent._rewrite(state)
-        assert (rewritten["dept"] is None) == personalized
-        assert any("Génie logiciel" in query for query in rewritten["queries"]) == personalized
-        assert all("Génie civil" not in query for query in rewritten["queries"])
-        assert [doc.page_content for doc in agent._retrieve(state | rewritten)["docs"]] == expected
 
 
 def test_factual_follow_up_is_rewritten_before_routing_without_profile_in_prompt():
@@ -327,22 +289,14 @@ def test_factual_follow_up_is_rewritten_before_routing_without_profile_in_prompt
     agent.llm = SimpleNamespace(invoke=invoke)
     state = {
         "question": "Et les frais ?",
-        "history": [{"sender": "user", "text": "Parlez-moi des formations de l'ISB."}],
-        "candidate_profile": "Budget privé de test",
-        "compatible_programs": [{"name": "Formation privée de test", "eligible": True}],
+        "history": [{"sender": "user", "text": "Parlez-moi des activités du campus."}],
+        "profile": SimpleNamespace(goals="Budget privé de test"),
         "docs": [],
     }
     state.update(agent._rewrite_follow_up(state))
     state.update(agent._route(state))
     agent._generate(state)
-    assert "Parlez-moi des formations" in prompts[0]
+    assert "Parlez-moi des activités" in prompts[0]
     assert "Quels sont les frais de l'ISB ?" in prompts[1]
     assert state["personalized"] is False
     assert "Budget privé de test" not in prompts[2]
-    assert "Formation privée de test" not in prompts[2]
-
-    agent._generate(state | {"personalized": True})
-    assert "Budget privé de test" in prompts[3]
-    assert "Formation privée de test" in prompts[3]
-    assert "Atout principal" in prompts[3]
-    assert "ne te replie pas" in prompts[3]

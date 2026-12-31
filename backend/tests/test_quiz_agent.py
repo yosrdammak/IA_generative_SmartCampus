@@ -1,134 +1,106 @@
-import json
+import itertools
+import random
+import re
 
 import pytest
 
-from app import quiz_agent
+from app.quiz_agent import PersonalizedQuizAgent
+from app.quiz_bank import BAC, DOMAIN_ITEMS, PREPA, _format, build
+from app.quiz_topics import find_domain, quiz_level
+
+ALL_ITEMS = [item for group in (*BAC.values(), PREPA, *DOMAIN_ITEMS.values()) for item in group]
+LEVELS = ("Bac", "Prépa 2", "Licence", "Master")
+FORMATIONS = {
+    "IIT Cycle_Preparatoire": "Cycle préparatoire", "ISA Architecture_ISA": "Architecture",
+    "IIT Licences_Technologiques": "Licences technologiques", "IIT Departement_Informatique_TIC": "Informatique",
+    "IIT Genie_Civil": "Génie civil", "IIT IIT_Genie_des_Procedes": "Génie des procédés",
+    "IIT Genie_Mecanique": "Génie mécanique", "IIT Genie_Industriel": "Génie industriel",
+    "IIT Mastere_Industries": "Génie industriel", "IIT 2I2S_Licence_Sciences_Infirmieres": "Sciences infirmières",
+    "ISB ISB": "Business et management",
+}
 
 
-def _generated_questions():
-    return {
-        "questions": [
-            {
-                "question": f"Quelle notion technique évalue la question {index + 1} ?",
-                "options": [
-                    f"Option {index + 1}A",
-                    f"Option {index + 1}B",
-                    f"Option {index + 1}C",
-                    f"Option {index + 1}D",
-                ],
-                "answer": index % 4,
-                "category": f"Compétence {index + 1}",
-                "difficulty": "Fondamental",
-                "explanation": "Cette option décrit correctement la notion.",
-            }
-            for index in range(quiz_agent.QUIZ_QUESTIONS_COUNT)
-        ]
-    }
-
-
-class _FakeResponse:
-    def __init__(self, content):
-        self.content = content
-
-    def raise_for_status(self):
-        pass
-
-    def json(self):
-        return {"message": {"content": self.content}}
-
-
-class _FakeClient:
-    def __init__(self, content, requests):
-        self.content = content
-        self.requests = requests
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        pass
-
-    def post(self, url, json):
-        self.requests.append((url, json))
-        return _FakeResponse(self.content)
-
-
-def test_agent_generates_configured_questions_with_candidate_context(monkeypatch):
-    requests = []
-    client_options = []
-    generated = _generated_questions()
-
-    def create_client(**options):
-        client_options.append(options)
-        return _FakeClient(json.dumps(generated), requests)
-
-    monkeypatch.setattr(
-        quiz_agent.httpx,
-        "Client",
-        create_client,
-    )
-    monkeypatch.setattr(quiz_agent, "QUIZ_AGENT_TIMEOUT_SECONDS", 137)
-
-    questions = quiz_agent.PersonalizedQuizAgent().generate_questions(
-        "Génie logiciel",
-        {
-            "academic_level": "Licence 2",
-            "interests": "Développement web",
-            "goals": "Devenir développeuse",
-            "email": "private@example.test",
-        },
-        [
-            "Je veux faire du génie logiciel.",
-            "J'ai des difficultés en mathématiques.",
-        ],
+def quiz(orientation="", formation=None, level="Bac", seed=1, messages=None, **profile):
+    return PersonalizedQuizAgent().generate_questions(
+        orientation, {"academic_level": level, **profile}, messages, formation, random.Random(seed)
     )
 
-    assert len(questions) == quiz_agent.QUIZ_QUESTIONS_COUNT
-    assert questions[0]["answer"] == 0
-    assert client_options[0]["timeout"].read == 137
-    assert client_options[0]["timeout"].connect == 10
-    assert requests[0][0].endswith("/api/chat")
-    assert requests[0][1]["think"] is False
-    assert requests[0][1]["options"]["num_predict"] == quiz_agent.QUIZ_OUTPUT_TOKEN_BUDGET
-    prompt_context = json.loads(requests[0][1]["messages"][1]["content"])
-    assert prompt_context["orientation"] == "Génie logiciel"
-    assert prompt_context["profil_academique"] == {
-        "academic_level": "Licence 2",
-        "interests": "Développement web",
-        "goals": "Devenir développeuse",
-    }
-    assert prompt_context["declarations_du_candidat"] == [
-        "Je veux faire du génie logiciel.",
-        "J'ai des difficultés en mathématiques.",
-    ]
+
+def templates(questions):
+    """Énoncés sans leurs valeurs, pour comparer les questions entre elles."""
+    return {re.sub(r"[\d,A-F]+", "#", question["question"]) for question in questions}
 
 
-def test_agent_rejects_malformed_question_set(monkeypatch):
-    requests = []
-    monkeypatch.setattr(
-        quiz_agent.httpx,
-        "Client",
-        lambda **_: _FakeClient('{"questions":[]}', requests),
-    )
+@pytest.mark.parametrize("item", ALL_ITEMS, ids=lambda item: item.text[:40])
+def test_every_value_gives_four_distinct_options(item):
+    for values in itertools.product(*item.params.values()):
+        answers = item.answers(**dict(zip(item.params, values)))
+        options = [_format(value, item.digits, item.unit) for value in answers]
+        assert len(options) == len(set(options)) == 4, options
+    question = build(item, random.Random(0))
+    assert question["options"][question["answer"]] in options or item.params
+    for name in (*item.params, "ans"):
+        assert f"{{{name}}}" not in question["question"] + question["explanation"]
 
-    with pytest.raises(quiz_agent.QuizAgentError):
-        quiz_agent.PersonalizedQuizAgent().generate_questions("Informatique", {})
+
+def test_no_question_about_orientation_or_the_candidate():
+    banal = re.compile(r"quelle (?:formation|licence|filière)|centres? d.intérêt|votre (?:profil|avenir)|\bIIT\b|\bISB\b", re.I)
+    assert not [item.text for item in ALL_ITEMS if banal.search(item.text)]
 
 
-def test_agent_bounds_conversation_context(monkeypatch):
-    requests = []
-    generated = _generated_questions()
-    monkeypatch.setattr(
-        quiz_agent.httpx,
-        "Client",
-        lambda **_: _FakeClient(json.dumps(generated), requests),
-    )
+@pytest.mark.parametrize("level", LEVELS)
+@pytest.mark.parametrize("formation", FORMATIONS)
+def test_ten_different_questions_for_every_formation_and_level(formation, level):
+    for seed in range(5):
+        questions = quiz(formation=formation, level=level, seed=seed)
+        assert len(questions) == len({q["question"] for q in questions}) == 10
+        assert set(questions[0]) == {"question", "options", "answer", "category", "difficulty", "explanation"}
 
-    conversation = [f"Message {index}: " + "x" * 1000 for index in range(10)]
-    quiz_agent.PersonalizedQuizAgent().generate_questions(
-        "Informatique", {}, conversation
-    )
 
-    context = json.loads(requests[0][1]["messages"][1]["content"])
-    assert sum(map(len, context["declarations_du_candidat"])) <= 2500
-    assert context["declarations_du_candidat"][-1].startswith("Message 9:")
+@pytest.mark.parametrize(("formation", "label"), FORMATIONS.items())
+def test_every_published_formation_is_recognised(formation, label):
+    assert find_domain("mes centres d'intérêt", formation, []).label == label
+
+
+def test_selected_formation_wins_and_free_text_only_refines_it():
+    def label(orientation, formation):
+        return find_domain(orientation, formation, []).label
+
+    assert label("cybersécurité", "ISB ISB") == "Business et management"
+    assert label("cycle préparatoire", "IIT Genie_Civil") == "Génie civil"
+    assert label("cybersécurité", "IIT Departement_Informatique_TIC") == "Réseaux et cybersécurité"
+    assert label("marketing digital", "ISB ISB") == "Marketing"
+    assert label("Non, la prépa n'est pas adaptée. Choisissez la Licence en informatique.", None) == "Informatique"
+
+
+def test_messages_then_profile_are_used_when_orientation_is_vague():
+    questions = quiz("Compétences générales", level="Licence", messages=["je veux faire du génie civil"])
+    assert templates(questions) == templates(quiz("génie civil", level="Licence"))
+    assert find_domain("", None, [None, "soins infirmiers"]).label == "Sciences infirmières"
+
+
+def test_questions_change_with_formation_and_level():
+    sets = [templates(quiz("Data", level=level)) for level in LEVELS]
+    assert all(a != b for a, b in itertools.combinations(sets, 2))
+    assert templates(quiz("Data")) != templates(quiz("Cybersécurité"))
+
+
+def test_difficulty_follows_the_level():
+    def difficulties(level):
+        return [q["difficulty"] for q in quiz("Génie logiciel", level=level)]
+
+    assert set(difficulties("Bac")) == {"Fondamental"}
+    assert "Avancé" not in difficulties("Licence") and difficulties("Licence").count("Intermédiaire") == 7
+    assert difficulties("Master").count("Avancé") == 3 and "Fondamental" not in difficulties("Master")
+
+
+def test_two_quizzes_differ():
+    assert quiz("Data", seed=1) != quiz("Data", seed=2)
+
+
+@pytest.mark.parametrize(("academic_level", "expected"), [
+    ("Bac", "bac"), ("Bac science", "bac"), (None, "bac"), ("Licence 1", "bac"), ("Prépa 2", "prepa"),
+    ("Licence", "licence"), ("Licence 2", "licence"), ("Master", "master"), ("Cycle ingénieur", "master"),
+])
+def test_level_comes_from_the_profile(academic_level, expected):
+    assert quiz_level({"academic_level": academic_level}) == expected

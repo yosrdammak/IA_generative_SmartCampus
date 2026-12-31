@@ -4,13 +4,31 @@
 
 Dans l’espace candidat, complétez **Mon profil**, puis ouvrez **Mon orientation**.
 Dans **Assistant IA**, le bouton **Quelles formations correspondent à mon profil ?**
-consulte le même catalogue. Les conseils personnalisés fonctionnent avec le
-catalogue publié et le dernier profil enregistré. Avec un profil scolaire
-complet (section, moyenne et notes par matière), le RAG enrichit les requêtes
-d’orientation avec les trois premières formations compatibles et augmente de
-30 % le score de fusion RRF des passages de leurs départements. Les conseils
-du catalogue restent disponibles si le profil est incomplet ou si les
-documents et le modèle sont indisponibles.
+consulte le même catalogue. Un seul agent, `agentic_rag.py`, reconnaît s’il s’agit
+d’un conseil ou d’une question et cherche dans les documents dans les deux cas.
+Pour un conseil, des règles fixes déterminent d’abord les formations autorisées
+à partir du profil enregistré et des faits écrits dans la conversation (« bac info,
+14 de moyenne, 15 en maths »). L’agent cherche ensuite ces formations dans les PDF,
+réfléchit, choisit et rédige. `advice_control.py` contrôle les notes et les
+formations citées : après deux réponses incorrectes, ou si le modèle ne répond pas,
+le candidat reçoit le texte des règles.
+
+### Règles d’orientation
+
+| Formation | Recommandé | Possible | Non recommandé |
+|---|---|---|---|
+| Licence informatique | Informatique ≥ 13 | 10 à 13 | < 10 |
+| Cycle préparatoire | Mathématiques et physique ≥ 13 | 10 à 13 | une note < 10 |
+| Licences technologiques | Moyenne des matières scientifiques ≥ 13 | 10 à 13 | < 10 |
+| 2I2S (sciences infirmières) | SVT ≥ 13 | 10 à 13 | < 10 |
+| ISB | Moyenne du bac de 10 à 15 | ≥ 15 | < 10 |
+| Architecture | Moyenne du bac ≥ 13 | 10 à 13 | < 10 |
+| Cycle d’ingénieur | Après une prépa, un bac+2 ou une licence | — | Après le bac |
+| Mastère / MBA | Après une licence | — | Après le bac |
+
+Une moyenne du bac inférieure à 10 exclut tout le premier cycle. Les sections du
+bac admises viennent des documents officiels. Les seuils et les formations se
+modifient dans `backend/app/orientation_rules.py`.
 
 Les questions factuelles conservent leur recherche habituelle. Pour résoudre
 une référence dans une question de suivi, l’assistant utilise jusqu’aux six
@@ -35,31 +53,54 @@ Le classement est indicatif et la décision d’admission revient à l’établi
 Dans **Ma candidature**, le candidat peut générer un QCM personnalisé avec
 l’agent IA, choisir une orientation et, facultativement, une filière. Depuis
 **Assistant IA**, l’action de création amène directement à cette section.
-Un agent dédié demande au modèle Ollama configuré par `RAG_LLM_MODEL` de créer
-le nombre de questions défini par `QUIZ_QUESTIONS_COUNT` (7 par défaut), selon
-l’orientation et les éléments académiques du profil. Lorsqu’il est lancé depuis
-l’assistant, le QCM reçoit aussi jusqu’aux dix derniers messages du candidat de
-la conversation affichée; les réponses de l’assistant ne sont pas transmises.
-Le backend valide le format et les réponses avant de les enregistrer; si le
-modèle est indisponible ou sa réponse invalide, la création échoue explicitement,
-sans questionnaire de remplacement. Le délai maximal de génération est réglé par
-`QUIZ_AGENT_TIMEOUT_SECONDS` dans `backend/.env` (600 secondes par défaut).
-Redémarrer le backend après avoir modifié ces réglages.
+Un agent dédié pose le nombre de questions défini par `QUIZ_QUESTIONS_COUNT`
+(10 par défaut et au maximum). `quiz_topics.py` reconnaît la formation choisie et le
+niveau du profil : bac, prépa, licence ou master. `quiz_bank.py` contient les questions
+techniques ; les valeurs numériques changent à chaque QCM et les réponses sont
+calculées par le code. Le modèle Ollama n’écrit pas ces questions : lors des essais,
+il donnait des corrigés faux. Un bachelier reçoit surtout des questions du programme
+du bac et quelques questions d’initiation à la formation choisie. Sans filière choisie,
+la formation est déduite de l’orientation, puis des derniers messages et du profil.
+Pour ajouter une question, compléter `quiz_bank.py` (`N` pour un calcul, `T` pour un
+texte ; la première réponse est la bonne), puis lancer les tests.
 L’entretien peut démarrer depuis une recommandation du chat et
 affiche les questions une par une. Chaque bonne réponse vaut un point; après
 soumission, le candidat reçoit un rapport avec le score, le détail des réponses,
 les résultats par compétence et une recommandation de révision. Le résultat est
-enregistré dans la table existante `quizzes`. La vue admin **QCM reçus** affiche
-le rapport, le profil figé au démarrage et les demandes d’équivalence du
-candidat. Le QCM reste indicatif et ne remplace pas une décision officielle.
+enregistré dans la table existante `quizzes`. La fiche d’une
+candidature (administration) affiche le dernier QCM soumis par le candidat pour le
+même établissement, ou à défaut sans établissement : score, orientation, date et rapport.
+Le QCM reste indicatif et ne remplace pas une décision officielle.
 
-Les routes utilisées sont `POST /api/quizzes`, `POST /api/quizzes/{id}/submit`,
-`GET /api/quizzes/mine` et `GET /api/admin/quizzes`. Les QCM historiques liés à
+Les routes utilisées sont `POST /api/quizzes`, `POST /api/quizzes/{id}/submit`
+et `GET /api/quizzes/mine`. Les QCM historiques liés à
 une candidature continuent d’utiliser leurs routes existantes.
 
 Le réglage `ORIENTATION_MAX_RECOMMENDATIONS` dans `backend/.env` fixe le nombre
 maximal de formations proposées par appel (3 par défaut, de 1 à 10).
 Après un changement de cette valeur, redémarrez le backend.
+
+## Dictée vocale en derja
+
+Le bouton micro de l’assistant enregistre jusqu’à 60 secondes, puis place le texte
+transcrit dans le champ de saisie. Le candidat le relit et l’envoie lui-même.
+Le texte est écrit en français si le candidat parle français, sinon en arabizi (`backend/app/arabizi.py`,
+où l’on peut ajouter des mots) ; jamais en lettres arabes.
+
+La transcription est locale (`backend/app/speech.py`, `POST /api/speech/transcribe`) :
+le modèle `TheBiggyBang/whisper-small-tunisian-derja-ct2` (licence Apache 2.0) est
+exécuté par faster-whisper / CTranslate2 en INT8 sur le processeur. L’audio n’est pas
+conservé. Le modèle (245 Mo) n’est pas dans Git. Avec Docker, `docker compose up -d --build`
+le télécharge tout seul au premier démarrage, dans `backend/models` ; le reste de l’application
+fonctionne pendant ce temps (suivi : `docker logs smartcampus_BACK`). Sans Docker, une fois :
+
+```powershell
+cd backend
+python -m app.speech
+```
+
+Réglages : variables `STT_*` de
+`backend/.env.example`. Le navigateur n’autorise le micro que sur `localhost` ou en HTTPS.
 
 ## Démarrage local sous Windows PowerShell
 

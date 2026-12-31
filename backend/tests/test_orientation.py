@@ -74,6 +74,7 @@ def client(monkeypatch):
 
 def set_profile(http, **updates):
     fields = {
+        "academic_level": "Licence",
         "interests": "informatique data logiciel",
         "bac_section": "informatique",
         "bac_average": 20,
@@ -123,7 +124,7 @@ def test_personalized_chat_respects_current_profile_and_tool_limit(client, monke
     assert "Data appliquée" not in answer["reply"]
     assert "The institution makes the admission decision." in answer["reply"]
     if path == "/api/rag/chat":
-        assert answer["steps"] == ["consult_published_programs"]
+        assert answer["steps"][0] == "consult_published_programs"
     assert len(http.get("/api/recommendations").json()["recommendations"]) == 1
 
     set_profile(http, max_budget=2950)

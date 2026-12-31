@@ -23,3 +23,8 @@ rank-bm25>=0.2.2
 python-docx>=1.1.0
 reportlab>=4.1.0
 pdfplumber>=0.11.0
+
+# --- Dictée vocale (Whisper Small derja, CTranslate2 INT8) ---
+# Modèle à télécharger une fois : python -m app.speech
+faster-whisper>=1.1.0
+av<19

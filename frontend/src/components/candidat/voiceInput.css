@@ -1,0 +1,8 @@
+.voice-input { position: relative; display: inline-flex; flex-shrink: 0; }
+.chat-input .voice-input .voice-button { display: grid; place-items: center; background: var(--primary-soft, #edf3ff); color: var(--primary, #1d4ed8); box-shadow: none; }
+.chat-input .voice-input .voice-button.recording { background: #dc2626; color: #fff; animation: voice-pulse 1.4s ease-in-out infinite; }
+.chat-input .voice-input .voice-button.transcribing { opacity: .6; cursor: progress; }
+.voice-status { position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 5; width: max-content; max-width: 260px; padding: 7px 10px; border: 1px solid var(--border, #d7e0f2); border-radius: 8px; background: var(--card, #fff); color: var(--foreground, #172b50); font-size: 12px; line-height: 1.4; box-shadow: 0 4px 12px rgba(15, 23, 42, .12); }
+.voice-status.error { color: #b91c1c; }
+@keyframes voice-pulse { 50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, .22); } }
+@media (prefers-reduced-motion: reduce) { .chat-input .voice-input .voice-button.recording { animation: none; } }

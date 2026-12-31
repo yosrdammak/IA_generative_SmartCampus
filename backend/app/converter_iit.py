@@ -90,7 +90,6 @@ DEFAULT_DISCLAIMER = (
 # en SORTIE (PDF RAG), on renvoie TOUJOURS la forme canonique exigée par agentic_rag :
 #   SECTION_ID = [A-Z0-9]{2,8}-\d{3,}   (cf. backend/app/agentic_rag.py)
 _ID = r"[A-Z0-9]{2,8}-\d{2,4}"
-RAG_SECTION_ID = r"[A-Z0-9]{2,8}-\d{3,}"
 _SECTION_ID_PARSE_RE = re.compile(r"^([A-Z0-9]{2,8})-(\d+)$")
 
 

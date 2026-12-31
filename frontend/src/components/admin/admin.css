@@ -110,42 +110,6 @@
   margin-bottom: 2rem;
 }
 
-.admin-quizzes-list {
-  display: grid;
-  gap: 1rem;
-}
-
-.admin-quiz-card {
-  display: grid;
-  gap: 1rem;
-  padding: 1.25rem;
-}
-
-.admin-quiz-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.admin-quiz-heading h3 {
-  margin: 0.25rem 0;
-  color: var(--ink);
-}
-
-.admin-quiz-heading > div > span,
-.admin-quiz-meta,
-.admin-quiz-equivalences span {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.admin-quiz-score {
-  color: var(--purple);
-  font-size: 1.25rem;
-  white-space: nowrap;
-}
-
 .admin-quiz-report {
   padding: 0.9rem;
   border: 1px solid var(--line);
@@ -182,25 +146,13 @@
   padding-left: 1.25rem;
 }
 
+.admin-quiz-report li strong {
+  white-space: pre-wrap;
+}
+
 .admin-quiz-report li {
   display: grid;
   gap: 0.25rem;
-}
-
-.admin-quiz-meta,
-.admin-quiz-equivalences {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.admin-quiz-equivalences {
-  padding-top: 0.8rem;
-  border-top: 1px solid var(--line);
-}
-
-.admin-quiz-equivalences > strong {
-  color: var(--ink);
-  font-size: 0.85rem;
 }
 
 .admin-section-header {
@@ -902,42 +854,6 @@
   gap: 0.75rem;
 }
 
-/* ── Admin Shell Header ── */
-.admin-shell-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 0 1.5rem;
-  margin-bottom: 1.5rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.admin-shell-page-title {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--ink);
-  margin: 0;
-}
-
-.admin-shell-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.admin-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--purple);
-  color: white;
-  font-weight: 700;
-  font-size: 0.875rem;
-}
-
 /* ── Utility button styles for admin ── */
 .button.danger {
   background: #dc2626;
@@ -1061,12 +977,6 @@
 @media (max-width: 480px) {
   .admin-kpis-grid {
     grid-template-columns: 1fr;
-  }
-
-  .admin-shell-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.75rem;
   }
 }
 
