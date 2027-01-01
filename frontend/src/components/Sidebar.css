@@ -586,6 +586,11 @@
   .assistant-shell .app-header {
     padding-left: 58px;
   }
+
+  /* Admin : le header utilise son propre logo mobile, pas de padding supplémentaire */
+  .admin-layout .admin-app-header {
+    padding-left: 58px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
