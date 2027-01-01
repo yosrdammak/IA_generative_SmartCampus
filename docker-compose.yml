@@ -1,4 +1,4 @@
-#matzidouch el model qwen w bg-m3 f docker compose
+#matzidouch el model llama3.2:3b w bg-m3 f docker compose
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -30,12 +30,12 @@ services:
       - CHAT_PROVIDER=ollama
       # Pour changer le modèle, modifier uniquement cette ligne
       #houni badlo modeletkom eli fel local 
-      - OLLAMA_MODEL=qwen2.5:7b
+      - OLLAMA_MODEL=llama3.2:3b
       - OLLAMA_TIMEOUT=120
       # RAG
       - RAG_DATA_DIR=/app/data
       - RAG_CHROMA_PATH=/app/chroma_agentic
-      - RAG_LLM_MODEL=qwen2.5:7b
+      - RAG_LLM_MODEL=llama3.2:3b
       - RAG_EMBED_MODEL=bge-m3
       # Dictée vocale : Whisper (245 Mo) est téléchargé tout seul au premier démarrage
       - STT_MODEL_PATH=/app/models/whisper-tn-ct2
