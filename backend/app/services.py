@@ -364,6 +364,29 @@ def chat_reply(message, history, programs, profile):
             profile_info.append(f"Ville préférée : {profile.city}")
         if getattr(profile, "learning_style", None):
             profile_info.append(f"Préférence pédagogique : {profile.learning_style}")
+        # Niveau académique
+        if getattr(profile, "academic_level", None):
+            profile_info.append(f"Niveau : {profile.academic_level}")
+        if getattr(profile, "bac_section", None):
+            from .services import BAC_SECTIONS
+            profile_info.append(f"Section bac : {BAC_SECTIONS.get(profile.bac_section, profile.bac_section)}")
+        if getattr(profile, "bac_average", None) is not None:
+            profile_info.append(f"Moyenne bac : {profile.bac_average:g}/20")
+        # Licence
+        if getattr(profile, "degree_name", None):
+            profile_info.append(f"Licence : {profile.degree_name}")
+        if getattr(profile, "degree_average", None) is not None:
+            profile_info.append(f"Moyenne licence : {profile.degree_average:g}/20")
+        # Master
+        if getattr(profile, "master_name", None):
+            profile_info.append(f"Master : {profile.master_name}")
+        if getattr(profile, "master_average", None) is not None:
+            profile_info.append(f"Moyenne master : {profile.master_average:g}/20")
+        # Prépa
+        if getattr(profile, "prepa_track", None):
+            profile_info.append(f"Filière prépa : {profile.prepa_track}")
+        if getattr(profile, "concours_average", None) is not None:
+            profile_info.append(f"Moyenne concours prépa : {profile.concours_average:g}/20")
     profile_context = (" Profil et projet du candidat : " + " ; ".join(profile_info) + ".") if profile_info else ""
 
     system = (

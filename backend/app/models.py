@@ -85,6 +85,12 @@ class Profile(Base):
     degree_average = Column(Float, nullable=True)  # Moyenne générale du diplôme (/20)
     # {"algorithmique": 15.5, ...} — noms libres saisis par l'utilisateur, notes /20.
     core_subject_grades = Column(JSON, default=dict)
+    # Master : informations spécifiques au master (en plus de la licence ci-dessus).
+    master_name = Column(String(160), nullable=True)        # Ex. « Mastère en IA »
+    master_institution = Column(String(160), nullable=True) # Faculté / université / école
+    master_year = Column(Integer, nullable=True)            # Année d'obtention (ou en cours)
+    master_average = Column(Float, nullable=True)           # Moyenne générale du master (/20)
+    master_subject_grades = Column(JSON, default=dict)      # {"Machine Learning": 16, ...}
     # Cycle préparatoire : concours d'entrée.
     prepa_track = Column(String(80), nullable=True)  # Ex. MP, PC, PSI, TSI…
     concours_year = Column(Integer, nullable=True)  # Année du concours / d'entrée en prépa

@@ -387,17 +387,25 @@ function Profile({ user }) {
     city: '',
     learning_style: '',
     optional_subject_name: '',
+    // Licence
     degree_name: '',
     institution: '',
     degree_year: '',
     degree_average: '',
+    // Master
+    master_name: '',
+    master_institution: '',
+    master_year: '',
+    master_average: '',
+    // Prépa
     prepa_track: '',
     concours_year: '',
     concours_average: '',
     concours_rank: '',
   })
-  // Matières de base (licence/master) : lignes dynamiques { name, grade }.
-  const [coreSubjects, setCoreSubjects] = useState([])
+  // Matières de base : séparées pour licence et master
+  const [coreSubjects, setCoreSubjects] = useState([])         // licence
+  const [masterSubjects, setMasterSubjects] = useState([])     // master
   const [options, setOptions] = useState({
     bac_sections: [],
     subjects: [],
@@ -421,6 +429,11 @@ function Profile({ user }) {
             name, grade: String(grade),
           }))
         )
+        setMasterSubjects(
+          Object.entries(profile.master_subject_grades || {}).map(([name, grade]) => ({
+            name, grade: String(grade),
+          }))
+        )
         setForm({
           ...profile,
           academic_level: canonicalAcademicLevel(profile.academic_level),
@@ -439,6 +452,10 @@ function Profile({ user }) {
           institution: profile.institution || '',
           degree_year: profile.degree_year ?? '',
           degree_average: profile.degree_average ?? '',
+          master_name: profile.master_name || '',
+          master_institution: profile.master_institution || '',
+          master_year: profile.master_year ?? '',
+          master_average: profile.master_average ?? '',
           prepa_track: profile.prepa_track || '',
           concours_year: profile.concours_year ?? '',
           concours_average: profile.concours_average ?? '',
@@ -457,6 +474,12 @@ function Profile({ user }) {
   const addCoreSubject = () => setCoreSubjects(rows => [...rows, { name: '', grade: '' }])
   const removeCoreSubject = (index) =>
     setCoreSubjects(rows => rows.filter((_, i) => i !== index))
+
+  const setMasterSubject = (index, field, value) =>
+    setMasterSubjects(rows => rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)))
+  const addMasterSubject = () => setMasterSubjects(rows => [...rows, { name: '', grade: '' }])
+  const removeMasterSubject = (index) =>
+    setMasterSubjects(rows => rows.filter((_, i) => i !== index))
 
   const toggleInterest = (label) => {
     const list = (form.interests || '')
@@ -503,6 +526,15 @@ function Profile({ user }) {
             .filter(row => row.name?.trim() && row.grade !== '' && row.grade !== null && !isNaN(Number(row.grade)))
             .map(row => [row.name.trim(), Number(row.grade)])
         ),
+        master_name: form.master_name?.trim() || null,
+        master_institution: form.master_institution?.trim() || null,
+        master_year: toNumber(form.master_year),
+        master_average: toNumber(form.master_average),
+        master_subject_grades: Object.fromEntries(
+          masterSubjects
+            .filter(row => row.name?.trim() && row.grade !== '' && row.grade !== null && !isNaN(Number(row.grade)))
+            .map(row => [row.name.trim(), Number(row.grade)])
+        ),
         prepa_track: form.prepa_track?.trim() || null,
         concours_year: toNumber(form.concours_year),
         concours_average: toNumber(form.concours_average),
@@ -522,9 +554,13 @@ function Profile({ user }) {
     ? (options.section_subjects?.[form.bac_section] || DEFAULT_SECTION_SUBJECTS[form.bac_section] || [])
     : []
   const isBacLevel = form.academic_level === 'Bac'
-  const isDegreeLevel = form.academic_level === 'Licence' || form.academic_level === 'Master'
+  const isLicenceLevel = form.academic_level === 'Licence'
+  const isMasterLevel = form.academic_level === 'Master'
+  const isDegreeLevel = isLicenceLevel || isMasterLevel
   const isPrepaLevel = form.academic_level === 'Cycle préparatoire'
-  const degreeLabel = form.academic_level === 'Master' ? 'Master' : 'Licence'
+  const degreeLabel = isMasterLevel ? 'Master' : 'Licence'
+  // Le bac est demandé pour tous les niveaux
+  const showBacSection = Boolean(form.academic_level)
 
   return (
     <section className="profile-page">
@@ -704,12 +740,16 @@ function Profile({ user }) {
           </div>
         )}
 
-        {isBacLevel && (
+        {showBacSection && (
         <>
-        {/* Baccalauréat */}
+        {/* Baccalauréat — affiché pour tous les niveaux */}
         <div className="profile-section">
           <p className="eyebrow">BACCALAURÉAT</p>
-          <p className="profile-hint">Votre section et votre moyenne permettent de ne proposer que des parcours accessibles avec votre niveau réel.</p>
+          <p className="profile-hint">
+            {isBacLevel
+              ? 'Votre section et votre moyenne permettent de ne proposer que des parcours accessibles avec votre niveau réel.'
+              : 'Renseignez votre baccalauréat d\'origine — ces informations sont utilisées pour vérifier les prérequis d\'admission même si vous avez un diplôme supérieur.'}
+          </p>
           <div className="profile-grid three">
             <label>
               Section du bac
@@ -823,16 +863,16 @@ function Profile({ user }) {
         {isDegreeLevel && (
         <>
         <div className="profile-section">
-          <p className="eyebrow">{degreeLabel.toUpperCase()}</p>
-          <p className="profile-hint">Indiquez le diplôme que vous avez obtenu, l’établissement qui l’a délivré, votre moyenne générale et l’année d’obtention.</p>
+          <p className="eyebrow">LICENCE</p>
+          <p className="profile-hint">Indiquez votre licence — établissement, filière, moyenne et année d’obtention.</p>
           <div className="profile-grid three">
             <label>
-              {degreeLabel} (filière / diplôme)
+              Licence (filière / diplôme)
               <input
                 type="text"
                 value={form.degree_name || ''}
                 onChange={e => setForm({ ...form, degree_name: e.target.value })}
-                placeholder={form.academic_level === 'Master' ? 'Ex. Mastère en informatique' : 'Ex. Licence en informatique'}
+                placeholder="Ex. Licence en informatique"
               />
             </label>
             <label>
@@ -856,7 +896,7 @@ function Profile({ user }) {
               />
             </label>
             <label>
-              Moyenne du diplôme (/20)
+              Moyenne de la licence (/20)
               <input
                 type="number"
                 min="0"
@@ -871,9 +911,9 @@ function Profile({ user }) {
         </div>
 
         <div className="profile-section">
-          <p className="eyebrow">MATIÈRES DE BASE</p>
+          <p className="eyebrow">MATIÈRES — LICENCE</p>
           <p className="profile-hint">
-            Renseignez vos notes dans les matières principales de votre {degreeLabel.toLowerCase()} (sur 20). Les notes ≥ 14 sont considérées comme des points forts.
+            Renseignez vos notes dans les matières principales de votre licence (sur 20). Les notes ≥ 14 sont considérées comme des points forts.
           </p>
           {coreSubjects.length === 0 ? (
             <div className="section-empty-hint">
@@ -918,6 +958,107 @@ function Profile({ user }) {
           )}
           <button type="button" className="button ghost core-subject-add" onClick={addCoreSubject}>
             + Ajouter une matière
+          </button>
+        </div>
+        </>
+        )}
+
+
+        {/* Master : infos master + matieres */}
+        {isMasterLevel && (
+        <>
+        <div className="profile-section">
+          <p className="eyebrow">MASTER</p>
+          <p className="profile-hint">Indiquez votre master — filiere, etablissement, moyenne et annee d'obtention.</p>
+          <div className="profile-grid three">
+            <label>
+              Master (filiere / diplome)
+              <input
+                type="text"
+                value={form.master_name || ''}
+                onChange={e => setForm({ ...form, master_name: e.target.value })}
+                placeholder="Ex. Mastere en intelligence artificielle"
+              />
+            </label>
+            <label>
+              Faculte / Universite / Ecole
+              <input
+                type="text"
+                value={form.master_institution || ''}
+                onChange={e => setForm({ ...form, master_institution: e.target.value })}
+                placeholder="Ex. ENET'Com Sfax"
+              />
+            </label>
+            <label>
+              Annee d'obtention (ou en cours)
+              <input
+                type="number"
+                min="1980"
+                max={CURRENT_YEAR + 2}
+                value={form.master_year || ''}
+                onChange={e => setForm({ ...form, master_year: e.target.value })}
+                placeholder={String(CURRENT_YEAR)}
+              />
+            </label>
+            <label>
+              Moyenne du master (/20)
+              <input
+                type="number"
+                min="0"
+                max="20"
+                step="0.01"
+                value={form.master_average || ''}
+                onChange={e => setForm({ ...form, master_average: e.target.value })}
+                placeholder="Ex. 14.50"
+              />
+            </label>
+          </div>
+        </div>
+        <div className="profile-section">
+          <p className="eyebrow">MATIERES — MASTER</p>
+          <p className="profile-hint">Renseignez vos notes dans les matieres principales de votre master (sur 20).</p>
+          {masterSubjects.length === 0 ? (
+            <div className="section-empty-hint">
+              <span className="hint-icon">i</span>
+              <span>Aucune matiere ajoutee. Cliquez sur Ajouter une matiere.</span>
+            </div>
+          ) : (
+            <div className="core-subjects-list">
+              {masterSubjects.map((row, index) => (
+                <div className="core-subject-row" key={index}>
+                  <label>
+                    Matiere
+                    <input
+                      type="text"
+                      value={row.name}
+                      onChange={e => setMasterSubject(index, 'name', e.target.value)}
+                      placeholder="Ex. Machine Learning, NLP..."
+                    />
+                  </label>
+                  <label>
+                    Note (/20)
+                    <input
+                      type="number"
+                      min="0"
+                      max="20"
+                      step="0.25"
+                      value={row.grade}
+                      onChange={e => setMasterSubject(index, 'grade', e.target.value)}
+                      placeholder="--"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="icon-button core-subject-remove"
+                    onClick={() => removeMasterSubject(index)}
+                    title="Retirer"
+                  >x</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <button type="button" className="button ghost core-subject-add" onClick={addMasterSubject}>
+            + Ajouter une matiere
           </button>
         </div>
         </>

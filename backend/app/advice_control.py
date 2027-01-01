@@ -218,12 +218,40 @@ def profile_facts(profile, exclusions=None, tracks=()) -> dict:
     interests = profile.interests
     if exclusions and interests:
         interests = ", ".join(part for part in interests.split(", ") if not exclusions.mentioned_in(part))
+
+    # Notes de licence (matières libres)
+    core_grades = getattr(profile, "core_subject_grades", None) or {}
+    # Notes de master (matières libres)
+    master_grades = getattr(profile, "master_subject_grades", None) or {}
+
     facts = {
         "niveau": profile.academic_level or "bac (supposé)",
         "annees_validees_apres_le_bac": study_level(profile) or 0,
         "section_du_bac": BAC_SECTIONS.get(profile.bac_section, profile.bac_section),
         "moyenne_du_bac": f"{profile.bac_average:g}/20" if profile.bac_average is not None else None,
-        "notes": {SUBJECTS.get(k, k): f"{g:g}/20" for k, g in grades.items()},
+        "notes_bac": {SUBJECTS.get(k, k): f"{g:g}/20" for k, g in grades.items()},
+        # Licence
+        "licence_filiere": getattr(profile, "degree_name", None),
+        "licence_etablissement": getattr(profile, "institution", None),
+        "licence_annee": getattr(profile, "degree_year", None),
+        "licence_moyenne": f"{profile.degree_average:g}/20" if getattr(profile, "degree_average", None) is not None else None,
+        "licence_notes": {k: f"{v:g}/20" for k, v in core_grades.items()} if core_grades else None,
+        # Master
+        "master_filiere": getattr(profile, "master_name", None),
+        "master_etablissement": getattr(profile, "master_institution", None),
+        "master_annee": getattr(profile, "master_year", None),
+        "master_moyenne": f"{profile.master_average:g}/20" if getattr(profile, "master_average", None) is not None else None,
+        "master_notes": {k: f"{v:g}/20" for k, v in master_grades.items()} if master_grades else None,
+        # Prépa
+        "prepa_filiere": getattr(profile, "prepa_track", None),
+        "prepa_annee_concours": getattr(profile, "concours_year", None),
+        "prepa_moyenne_concours": f"{profile.concours_average:g}/20" if getattr(profile, "concours_average", None) is not None else None,
+        "prepa_rang_concours": getattr(profile, "concours_rank", None),
+        # Préférences
+        "ville": getattr(profile, "city", None),
+        "budget_max": getattr(profile, "max_budget", None),
+        "duree_souhaitee": getattr(profile, "study_duration", None),
+        "style_apprentissage": getattr(profile, "learning_style", None),
         "centres_d_interet": interests,
         "objectif": profile.goals,
     }

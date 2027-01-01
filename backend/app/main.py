@@ -210,6 +210,11 @@ class ProfileIn(InputModel):
     degree_year: Optional[int] = Field(default=None, ge=1980)
     degree_average: Optional[Grade] = None
     core_subject_grades: dict[str, Grade] = Field(default_factory=dict)
+    master_name: Optional[str] = Field(default=None, max_length=160)
+    master_institution: Optional[str] = Field(default=None, max_length=160)
+    master_year: Optional[int] = Field(default=None, ge=1980)
+    master_average: Optional[Grade] = None
+    master_subject_grades: dict[str, Grade] = Field(default_factory=dict)
     prepa_track: Optional[str] = Field(default=None, max_length=80)
     concours_year: Optional[int] = Field(default=None, ge=1980)
     concours_average: Optional[Grade] = None
@@ -280,6 +285,11 @@ PROFILE_FIELDS = (
     "degree_year",
     "degree_average",
     "core_subject_grades",
+    "master_name",
+    "master_institution",
+    "master_year",
+    "master_average",
+    "master_subject_grades",
     "prepa_track",
     "concours_year",
     "concours_average",
@@ -465,6 +475,7 @@ def get_profile(u: User = Depends(current_user), db: Session = Depends(get_db)):
     data = {k: getattr(p, k, None) for k in PROFILE_FIELDS}
     data["subject_grades"] = p.subject_grades or {}
     data["core_subject_grades"] = getattr(p, "core_subject_grades", None) or {}
+    data["master_subject_grades"] = getattr(p, "master_subject_grades", None) or {}
     return data
 
 
@@ -502,6 +513,8 @@ def update_profile(
         data["bac_average"] = round(data["bac_average"], 2)
     if data["degree_average"] is not None:
         data["degree_average"] = round(data["degree_average"], 2)
+    if data.get("master_average") is not None:
+        data["master_average"] = round(data["master_average"], 2)
     if data["concours_average"] is not None:
         data["concours_average"] = round(data["concours_average"], 2)
     data["subject_grades"] = {k: round(g, 2) for k, g in v.subject_grades.items()}
@@ -512,6 +525,12 @@ def update_profile(
         if cleaned:
             core_grades[cleaned] = round(grade, 2)
     data["core_subject_grades"] = core_grades
+    master_grades = {}
+    for name, grade in v.master_subject_grades.items():
+        cleaned = " ".join(str(name).split())[:80]
+        if cleaned:
+            master_grades[cleaned] = round(grade, 2)
+    data["master_subject_grades"] = master_grades
     for field, value in data.items():
         setattr(p, field, value)
     db.commit()
