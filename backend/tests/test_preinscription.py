@@ -11,7 +11,9 @@ from app.database import Base, get_db
 from app.models import (
     Application,
     Appointment,
+    Conversation,
     EquivalenceRequest,
+    Message,
     EquivalenceSubject,
     Program,
     Quiz,
@@ -788,3 +790,81 @@ def test_information_questions_are_not_treated_as_preinscription_actions():
     assert not is_application_intent(
         normalize("Je veux des informations sur la préinscription")
     )
+
+
+def _put_profile(http, headers, payload):
+    response = http.put("/api/profile", json=payload, headers=headers)
+    assert response.status_code == 200, response.text
+    return http.get("/api/profile", headers=headers).json()
+
+
+def test_profile_degree_details_for_licence(client):
+    http, candidate_headers, _staff_headers, *_rest = client
+    profile = _put_profile(http, candidate_headers, {
+        "academic_level": "Licence",
+        "preferred_language": "fr",
+        "degree_name": "Licence en informatique",
+        "institution": "Faculté des sciences de Sfax",
+        "degree_year": 2024,
+        "degree_average": 13.75,
+        "core_subject_grades": {"Algorithmique": 15.5, "Bases de données": 12},
+    })
+    assert profile["academic_level"] == "Licence"
+    assert profile["degree_name"] == "Licence en informatique"
+    assert profile["institution"] == "Faculté des sciences de Sfax"
+    assert profile["degree_year"] == 2024
+    assert profile["degree_average"] == 13.75
+    assert profile["core_subject_grades"] == {"Algorithmique": 15.5, "Bases de données": 12}
+
+
+def test_profile_concours_details_for_prepa(client):
+    http, candidate_headers, _staff_headers, *_rest = client
+    profile = _put_profile(http, candidate_headers, {
+        "academic_level": "Cycle préparatoire",
+        "preferred_language": "fr",
+        "prepa_track": "MP",
+        "concours_year": 2025,
+        "concours_average": 15.25,
+        "concours_rank": 42,
+    })
+    assert profile["academic_level"] == "Cycle préparatoire"
+    assert profile["prepa_track"] == "MP"
+    assert profile["concours_year"] == 2025
+    assert profile["concours_average"] == 15.25
+    assert profile["concours_rank"] == 42
+    assert profile["core_subject_grades"] == {}
+
+
+def test_delete_conversation_removes_it_and_its_messages(client):
+    http, candidate_headers, staff_headers, candidate_id, _program_ids, engine = client
+    with Session(engine) as db:
+        conversation = Conversation(user_id=candidate_id)
+        db.add(conversation)
+        db.flush()
+        db.add_all([
+            Message(conversation_id=conversation.id, sender="user", text="bonsoir"),
+            Message(conversation_id=conversation.id, sender="assistant", text="Bonjour !"),
+        ])
+        db.commit()
+        conversation_id = conversation.id
+
+    # Un autre utilisateur ne peut pas supprimer la conversation.
+    forbidden = http.delete(
+        f"/api/conversations/{conversation_id}", headers=staff_headers
+    )
+    assert forbidden.status_code == 404
+
+    deleted = http.delete(
+        f"/api/conversations/{conversation_id}", headers=candidate_headers
+    )
+    assert deleted.status_code == 200, deleted.text
+    assert http.get("/api/conversations", headers=candidate_headers).json() == []
+    with Session(engine) as db:
+        assert db.get(Conversation, conversation_id) is None
+        assert db.query(Message).filter_by(conversation_id=conversation_id).count() == 0
+
+    # La supprimer une seconde fois renvoie 404.
+    again = http.delete(
+        f"/api/conversations/{conversation_id}", headers=candidate_headers
+    )
+    assert again.status_code == 404
