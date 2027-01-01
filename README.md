@@ -127,7 +127,7 @@ Ollama doit être démarré avant de tester le RAG. Si vous utilisez un autre
 modèle, indiquez son nom complet dans `RAG_LLM_MODEL` et téléchargez le même
 modèle. La réponse de `GET /api/rag/status` sur le port 8001 indique le modèle
 configuré et l’erreur si celui-ci manque. Avec Docker Compose, le modèle de
-génération configuré dans le fichier fourni est `qwen2.5:7b`.
+génération configuré dans le fichier fourni est `llama3.2:3b`.
 
 Dans un deuxième terminal, depuis le dossier extrait, lancez le frontend
 avec Node.js 22.12 ou une version compatible plus récente.
