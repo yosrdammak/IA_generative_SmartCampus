@@ -47,6 +47,11 @@ export const api = {
   adminRescheduleAppointment: (id, payload) => request(`/api/admin/appointments/${id}/reschedule`, { method: 'PUT', body: JSON.stringify(payload) }),
   adminApplication: (id) => request(`/api/admin/applications/${id}`),
   conversations: () => request('/api/conversations'),
+  deleteConversation: (id) => request(`/api/conversations/${id}`, { method: 'DELETE' }),
+  notifications: () => request('/api/notifications'),
+  notificationsUnreadCount: () => request('/api/notifications/unread-count'),
+  notificationRead: (id) => request(`/api/notifications/${id}/read`, { method: 'POST' }),
+  notificationsReadAll: () => request('/api/notifications/read-all', { method: 'POST' }),
   dashboard: () => request('/api/dashboard'),
 
   // --- RAG (base de connaissances IIT Sfax) ---

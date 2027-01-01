@@ -135,7 +135,8 @@ export default function ApplicationManager({
   initialOrientation = '',
   conversationContext = [],
 }) {
-  const [selected, setSelected] = useState(data.programs[0]?.id || '')
+  // Aucune formation pré-sélectionnée : le menu affiche « Sélectionner une filière ».
+  const [selected, setSelected] = useState('')
   const [phone, setPhone] = useState('')
   const [consent, setConsent] = useState(false)
   const [feedback, setFeedback] = useState(null)
@@ -153,6 +154,10 @@ export default function ApplicationManager({
   async function submit(event) {
     event.preventDefault()
     setFeedback(null)
+    if (!selected) {
+      setFeedback({ type: 'error', text: 'Sélectionnez une filière.' })
+      return
+    }
     if (!consent) {
       setFeedback({ type: 'error', text: 'Le consentement au traitement des données est requis.' })
       return
@@ -164,6 +169,7 @@ export default function ApplicationManager({
         ...current,
         applications: [result, ...(current.applications || []).filter(item => item.id !== result.id)],
       }))
+      setSelected('')
       setPhone('')
       setConsent(false)
       setFeedback({ type: 'success', text: 'Votre préinscription a bien été enregistrée. Retrouvez-la dans « Mes préinscriptions & rendez-vous » ci-dessus.' })
@@ -253,7 +259,7 @@ export default function ApplicationManager({
           <label>
             Formation
             <select required value={selected} onChange={e => setSelected(e.target.value)}>
-              <option value="">Sélectionner une formation</option>
+              <option value="">Sélectionner une filière</option>
               {data.programs.map(program => (
                 <option key={program.id} value={program.id}>{program.institution} · {program.name}</option>
               ))}

@@ -10,6 +10,7 @@ import Equivalence from './components/candidat/Equivalence'
 import ApplicationManager from './components/candidat/ApplicationManager'
 import AssistantActionCard from './components/candidat/AssistantActionCard'
 import VoiceInput from './components/candidat/VoiceInput'
+import NotificationBell from './components/notifications/NotificationBell'
 import StatusBadge from './components/shared/StatusBadge'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -207,7 +208,7 @@ function Candidate({ user, view, setView, quizOrientation, quizConversationConte
           <div className="header-actions">
             <div className="header-tools">
               <Theme theme={theme} onClick={toggle} />
-              <button className="notification" aria-label="Notifications" title="Notifications"><Icon name="bell" /><i /></button>
+              <NotificationBell onNavigate={setView} />
             </div>
             <span className="header-divider" aria-hidden="true" />
             <button className="profile-trigger" onClick={() => setView('profile')} title="Voir mon profil">
@@ -355,6 +356,22 @@ const DEFAULT_SECTION_SUBJECTS = {
   ],
 }
 
+// Niveaux proposés dans « Niveau d'études actuel » : chaque choix affiche
+// un formulaire différent (notes du bac, diplôme licence/master, concours prépa).
+const ACADEMIC_LEVELS = ['Bac', 'Licence', 'Cycle préparatoire', 'Master']
+const PREPA_TRACKS = ['MP', 'PC', 'PSI', 'PTSI', 'TSI', 'BCPST', 'ATS', 'Prépa intégrée']
+
+// Ramène une ancienne valeur libre (« Prépa 1 », « Licence 2 », « Bac+2 »…)
+// vers l'une des quatre catégories affichées.
+function canonicalAcademicLevel(value) {
+  const text = (value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  if (/prepa|preparatoire|cycle preparatoire/.test(text)) return 'Cycle préparatoire'
+  if (/master|mastère|mastere/.test(text)) return 'Master'
+  if (/licence|bachelor/.test(text)) return 'Licence'
+  if (/bac|terminale|lycee/.test(text)) return 'Bac'
+  return ''
+}
+
 function Profile({ user }) {
   const [form, setForm] = useState({
     academic_level: '',
@@ -370,7 +387,17 @@ function Profile({ user }) {
     city: '',
     learning_style: '',
     optional_subject_name: '',
+    degree_name: '',
+    institution: '',
+    degree_year: '',
+    degree_average: '',
+    prepa_track: '',
+    concours_year: '',
+    concours_average: '',
+    concours_rank: '',
   })
+  // Matières de base (licence/master) : lignes dynamiques { name, grade }.
+  const [coreSubjects, setCoreSubjects] = useState([])
   const [options, setOptions] = useState({
     bac_sections: [],
     subjects: [],
@@ -379,6 +406,8 @@ function Profile({ user }) {
     campuses: DEFAULT_CAMPUSES,
     cities: [],
     popular_interests: DEFAULT_INTERESTS,
+    academic_levels: ACADEMIC_LEVELS,
+    prepa_tracks: PREPA_TRACKS,
   })
   const [status, setStatus] = useState('')
   const [loading, setLoading] = useState(true)
@@ -387,8 +416,14 @@ function Profile({ user }) {
     Promise.all([api.profile(), api.profileOptions()])
       .then(([profile, opts]) => {
         setOptions(opts)
+        setCoreSubjects(
+          Object.entries(profile.core_subject_grades || {}).map(([name, grade]) => ({
+            name, grade: String(grade),
+          }))
+        )
         setForm({
           ...profile,
+          academic_level: canonicalAcademicLevel(profile.academic_level),
           bac_section: profile.bac_section || '',
           bac_year: profile.bac_year ?? '',
           bac_average: profile.bac_average ?? '',
@@ -400,6 +435,14 @@ function Profile({ user }) {
           city: profile.city || '',
           learning_style: profile.learning_style || '',
           optional_subject_name: profile.optional_subject_name || '',
+          degree_name: profile.degree_name || '',
+          institution: profile.institution || '',
+          degree_year: profile.degree_year ?? '',
+          degree_average: profile.degree_average ?? '',
+          prepa_track: profile.prepa_track || '',
+          concours_year: profile.concours_year ?? '',
+          concours_average: profile.concours_average ?? '',
+          concours_rank: profile.concours_rank ?? '',
         })
       })
       .catch(err => setStatus(err.message))
@@ -408,6 +451,12 @@ function Profile({ user }) {
 
   const setGrade = (subject, value) =>
     setForm({ ...form, subject_grades: { ...form.subject_grades, [subject]: value } })
+
+  const setCoreSubject = (index, field, value) =>
+    setCoreSubjects(rows => rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)))
+  const addCoreSubject = () => setCoreSubjects(rows => [...rows, { name: '', grade: '' }])
+  const removeCoreSubject = (index) =>
+    setCoreSubjects(rows => rows.filter((_, i) => i !== index))
 
   const toggleInterest = (label) => {
     const list = (form.interests || '')
@@ -445,6 +494,19 @@ function Profile({ user }) {
         city: form.city || null,
         learning_style: form.learning_style || null,
         optional_subject_name: form.optional_subject_name?.trim() || null,
+        degree_name: form.degree_name?.trim() || null,
+        institution: form.institution?.trim() || null,
+        degree_year: toNumber(form.degree_year),
+        degree_average: toNumber(form.degree_average),
+        core_subject_grades: Object.fromEntries(
+          coreSubjects
+            .filter(row => row.name?.trim() && row.grade !== '' && row.grade !== null && !isNaN(Number(row.grade)))
+            .map(row => [row.name.trim(), Number(row.grade)])
+        ),
+        prepa_track: form.prepa_track?.trim() || null,
+        concours_year: toNumber(form.concours_year),
+        concours_average: toNumber(form.concours_average),
+        concours_rank: toNumber(form.concours_rank),
       })
       setStatus('Profil mis à jour avec succès.')
     } catch (err) {
@@ -459,6 +521,10 @@ function Profile({ user }) {
   const currentSectionSubjects = form.bac_section
     ? (options.section_subjects?.[form.bac_section] || DEFAULT_SECTION_SUBJECTS[form.bac_section] || [])
     : []
+  const isBacLevel = form.academic_level === 'Bac'
+  const isDegreeLevel = form.academic_level === 'Licence' || form.academic_level === 'Master'
+  const isPrepaLevel = form.academic_level === 'Cycle préparatoire'
+  const degreeLabel = form.academic_level === 'Master' ? 'Master' : 'Licence'
 
   return (
     <section className="profile-page">
@@ -481,18 +547,16 @@ function Profile({ user }) {
         <div className="profile-grid">
           <label>
             Niveau d’études actuel
-            <input
+            <select
               value={form.academic_level}
               onChange={e => setForm({ ...form, academic_level: e.target.value })}
-              placeholder="Ex. Bac, Licence 1, Bac+2..."
-              list="academic-levels"
-            />
-            <datalist id="academic-levels">
-              {['Bac', 'Prépa 1', 'Prépa 2', 'Licence 1', 'Licence 2', 'Licence', 'Master'].map(level => (
-                <option key={level} value={level} />
+            >
+              <option value="">— Choisir votre niveau —</option>
+              {(options.academic_levels?.length ? options.academic_levels : ACADEMIC_LEVELS).map(level => (
+                <option key={level} value={level}>{level}</option>
               ))}
-            </datalist>
-            <small className="field-hint">Le cycle d’ingénieur et le mastère sont proposés après une prépa ou une licence</small>
+            </select>
+            <small className="field-hint">Selon votre choix, le formulaire ci-dessous s’adapte (notes du bac, diplôme, concours de prépa…)</small>
           </label>
           <label>
             Langue préférée pour l'orientation
@@ -633,6 +697,15 @@ function Profile({ user }) {
           </div>
         </div>
 
+        {!form.academic_level && (
+          <div className="section-empty-hint">
+            <span className="hint-icon">ℹ️</span>
+            <span>Veuillez sélectionner votre <strong>Niveau d’études actuel</strong> ci-dessus pour afficher les informations correspondantes (notes du bac, diplôme ou concours de prépa).</span>
+          </div>
+        )}
+
+        {isBacLevel && (
+        <>
         {/* Baccalauréat */}
         <div className="profile-section">
           <p className="eyebrow">BACCALAURÉAT</p>
@@ -743,6 +816,171 @@ function Profile({ user }) {
             </>
           )}
         </div>
+        </>
+        )}
+
+        {/* Licence / Master : diplôme obtenu et matières de base */}
+        {isDegreeLevel && (
+        <>
+        <div className="profile-section">
+          <p className="eyebrow">{degreeLabel.toUpperCase()}</p>
+          <p className="profile-hint">Indiquez le diplôme que vous avez obtenu, l’établissement qui l’a délivré, votre moyenne générale et l’année d’obtention.</p>
+          <div className="profile-grid three">
+            <label>
+              {degreeLabel} (filière / diplôme)
+              <input
+                type="text"
+                value={form.degree_name || ''}
+                onChange={e => setForm({ ...form, degree_name: e.target.value })}
+                placeholder={form.academic_level === 'Master' ? 'Ex. Mastère en informatique' : 'Ex. Licence en informatique'}
+              />
+            </label>
+            <label>
+              Faculté / Université / École
+              <input
+                type="text"
+                value={form.institution || ''}
+                onChange={e => setForm({ ...form, institution: e.target.value })}
+                placeholder="Ex. Faculté des sciences de Sfax"
+              />
+            </label>
+            <label>
+              Année d’obtention
+              <input
+                type="number"
+                min="1980"
+                max={CURRENT_YEAR + 1}
+                value={form.degree_year}
+                onChange={e => setForm({ ...form, degree_year: e.target.value })}
+                placeholder={String(CURRENT_YEAR)}
+              />
+            </label>
+            <label>
+              Moyenne du diplôme (/20)
+              <input
+                type="number"
+                min="0"
+                max="20"
+                step="0.01"
+                value={form.degree_average}
+                onChange={e => setForm({ ...form, degree_average: e.target.value })}
+                placeholder="Ex. 13.75"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="profile-section">
+          <p className="eyebrow">MATIÈRES DE BASE</p>
+          <p className="profile-hint">
+            Renseignez vos notes dans les matières principales de votre {degreeLabel.toLowerCase()} (sur 20). Les notes ≥ 14 sont considérées comme des points forts.
+          </p>
+          {coreSubjects.length === 0 ? (
+            <div className="section-empty-hint">
+              <span className="hint-icon">ℹ️</span>
+              <span>Aucune matière de base ajoutée pour le moment. Cliquez sur « Ajouter une matière » pour saisir vos notes.</span>
+            </div>
+          ) : (
+            <div className="core-subjects-list">
+              {coreSubjects.map((row, index) => (
+                <div className="core-subject-row" key={index}>
+                  <label>
+                    Matière
+                    <input
+                      type="text"
+                      value={row.name}
+                      onChange={e => setCoreSubject(index, 'name', e.target.value)}
+                      placeholder="Ex. Algorithmique, Bases de données…"
+                    />
+                  </label>
+                  <label>
+                    Note (/20)
+                    <input
+                      type="number"
+                      min="0"
+                      max="20"
+                      step="0.25"
+                      value={row.grade}
+                      onChange={e => setCoreSubject(index, 'grade', e.target.value)}
+                      placeholder="—"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="icon-button core-subject-remove"
+                    onClick={() => removeCoreSubject(index)}
+                    aria-label={`Retirer ${row.name || 'cette matière'}`}
+                    title="Retirer cette matière"
+                  >×</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <button type="button" className="button ghost core-subject-add" onClick={addCoreSubject}>
+            + Ajouter une matière
+          </button>
+        </div>
+        </>
+        )}
+
+        {/* Cycle préparatoire : concours d’entrée */}
+        {isPrepaLevel && (
+        <div className="profile-section">
+          <p className="eyebrow">CYCLE PRÉPARATOIRE</p>
+          <p className="profile-hint">Indiquez votre résultat au concours d’entrée en cycle préparatoire : moyenne, rang, filière de prépa et année du concours.</p>
+          <div className="profile-grid three">
+            <label>
+              Filière de prépa
+              <input
+                type="text"
+                value={form.prepa_track || ''}
+                onChange={e => setForm({ ...form, prepa_track: e.target.value })}
+                placeholder="Ex. MP, PC, PSI, TSI…"
+                list="prepa-tracks"
+              />
+              <datalist id="prepa-tracks">
+                {(options.prepa_tracks?.length ? options.prepa_tracks : PREPA_TRACKS).map(track => (
+                  <option key={track} value={track} />
+                ))}
+              </datalist>
+            </label>
+            <label>
+              Année du concours
+              <input
+                type="number"
+                min="1980"
+                max={CURRENT_YEAR + 1}
+                value={form.concours_year}
+                onChange={e => setForm({ ...form, concours_year: e.target.value })}
+                placeholder={String(CURRENT_YEAR)}
+              />
+            </label>
+            <label>
+              Moyenne au concours (/20)
+              <input
+                type="number"
+                min="0"
+                max="20"
+                step="0.01"
+                value={form.concours_average}
+                onChange={e => setForm({ ...form, concours_average: e.target.value })}
+                placeholder="Ex. 15.25"
+              />
+            </label>
+            <label>
+              Rang au concours
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={form.concours_rank}
+                onChange={e => setForm({ ...form, concours_rank: e.target.value })}
+                placeholder="Ex. 42"
+              />
+            </label>
+          </div>
+        </div>
+        )}
 
         {status && (
           <div className={status.includes('succès') ? 'success-box' : 'form-error'}>
@@ -1475,6 +1713,9 @@ function Assistant({ setView }) {
   const [history, setHistory] = useState([])
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyError, setHistoryError] = useState('')
+  const [deletingConversationId, setDeletingConversationId] = useState(null)
+  const [pendingDeleteConversation, setPendingDeleteConversation] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
   const [expandedSources, setExpandedSources] = useState(null)
   const [messages, setMessages] = useState([
     { sender: 'assistant', text: 'Bonjour ! Je suis votre assistant SmartCampus. Posez-moi vos questions sur les formations IIT, ISB, 2I2S et ISA ou sur votre projet professionnel.' },
@@ -1575,6 +1816,60 @@ function Assistant({ setView }) {
       setHistoryLoading(false)
     }
   }
+
+  function conversationTitle(conversation) {
+    const firstUserMessage = conversation?.messages?.find(message => message.sender === 'user')
+    return firstUserMessage?.text || 'Conversation sans message'
+  }
+
+  function requestDeleteConversation(conversation, event) {
+    event?.stopPropagation()
+    event?.preventDefault()
+    setDeleteError('')
+    setPendingDeleteConversation(conversation)
+  }
+
+  function cancelDeleteConversation() {
+    if (deletingConversationId !== null) return
+    setPendingDeleteConversation(null)
+    setDeleteError('')
+  }
+
+  async function confirmDeleteConversation() {
+    const conversation = pendingDeleteConversation
+    if (!conversation || deletingConversationId !== null) return
+    setDeletingConversationId(conversation.id)
+    setDeleteError('')
+    try {
+      await api.deleteConversation(conversation.id)
+      setHistory(current => current.filter(item => item.id !== conversation.id))
+      setPendingDeleteConversation(null)
+      if (conversation.id === conversationId) {
+        // La conversation affichée vient d'être supprimée : repartir d'un nouvel échange.
+        setConversationId(null)
+        setMessages([
+          { sender: 'assistant', text: 'Bonjour ! Je suis votre assistant SmartCampus. Posez-moi vos questions sur les formations IIT, ISB, 2I2S et ISA ou sur votre projet professionnel.' },
+        ])
+        setExpandedSources(null)
+        followLatestMessage.current = true
+      }
+    } catch (err) {
+      setDeleteError(err.message || 'Impossible de supprimer cette conversation.')
+    } finally {
+      setDeletingConversationId(null)
+    }
+  }
+
+  // Fermeture de la modale de confirmation avec la touche Échap.
+  useEffect(() => {
+    if (!pendingDeleteConversation) return undefined
+    function onKeyDown(event) {
+      if (event.key === 'Escape') cancelDeleteConversation()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingDeleteConversation, deletingConversationId])
 
   function openConversation(conversation) {
     setConversationId(conversation.id)
@@ -1682,16 +1977,28 @@ function Assistant({ setView }) {
                   const firstUserMessage = conversation.messages.find(message => message.sender === 'user')
                   const title = firstUserMessage?.text || 'Conversation sans message'
                   return (
-                    <button
-                      type="button"
-                      className={`chat-history-item${conversation.id === conversationId ? ' active' : ''}`}
+                    <div
+                      className={`chat-history-row${conversation.id === conversationId ? ' active' : ''}`}
                       key={conversation.id}
-                      onClick={() => openConversation(conversation)}
-                      disabled={sending}
                     >
-                      <strong>{title.length > 58 ? `${title.slice(0, 58)}…` : title}</strong>
-                      <span>{conversation.messages.length} message{conversation.messages.length === 1 ? '' : 's'}</span>
-                    </button>
+                      <button
+                        type="button"
+                        className="chat-history-item"
+                        onClick={() => openConversation(conversation)}
+                        disabled={sending || deletingConversationId === conversation.id}
+                      >
+                        <strong>{title.length > 58 ? `${title.slice(0, 58)}…` : title}</strong>
+                        <span>{conversation.messages.length} message{conversation.messages.length === 1 ? '' : 's'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="chat-history-delete"
+                        onClick={event => requestDeleteConversation(conversation, event)}
+                        disabled={sending || deletingConversationId === conversation.id}
+                        aria-label={`Supprimer la conversation : ${title}`}
+                        title="Supprimer cette discussion"
+                      >×</button>
+                    </div>
                   )
                 })}
               </div>
@@ -1846,6 +2153,52 @@ function Assistant({ setView }) {
           <button type="button" onClick={() => setView('programs')}>Découvrir SmartCampus →</button>
         </div>
       </aside>
+
+      {pendingDeleteConversation && (
+        <div
+          className="confirm-modal-backdrop"
+          onClick={cancelDeleteConversation}
+          role="presentation"
+        >
+          <div
+            className="confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-conversation-title"
+            aria-describedby="delete-conversation-desc"
+            onClick={event => event.stopPropagation()}
+          >
+            <span className="confirm-modal-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7m5 4v6m4-6v6" /></svg>
+            </span>
+            <h3 id="delete-conversation-title">Supprimer cette discussion&nbsp;?</h3>
+            <p id="delete-conversation-desc">
+              La conversation «&nbsp;{(() => { const t = conversationTitle(pendingDeleteConversation); return t.length > 58 ? `${t.slice(0, 58)}…` : t })()}&nbsp;»
+              et tous ses messages seront définitivement supprimés. Cette action est irréversible.
+            </p>
+            {deleteError && <p className="confirm-modal-error" role="alert">{deleteError}</p>}
+            <div className="confirm-modal-actions">
+              <button
+                type="button"
+                className="button ghost"
+                onClick={cancelDeleteConversation}
+                disabled={deletingConversationId !== null}
+                autoFocus
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                className="button danger"
+                onClick={confirmDeleteConversation}
+                disabled={deletingConversationId !== null}
+              >
+                {deletingConversationId !== null ? 'Suppression…' : 'Supprimer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -637,10 +637,15 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   padding: 8px;
 }
 
+.chat-history-row {
+  position: relative;
+}
+
 .chat-history-item {
   display: grid;
+  width: 100%;
   gap: 5px;
-  padding: 11px;
+  padding: 11px 38px 11px 11px;
   border: 1px solid transparent;
   border-radius: 8px;
   color: var(--foreground);
@@ -649,10 +654,114 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   cursor: pointer;
 }
 
-.chat-history-item:hover,
-.chat-history-item.active {
+.chat-history-row:hover .chat-history-item,
+.chat-history-row.active .chat-history-item {
   border-color: var(--primary);
   background: var(--primary-soft);
+}
+
+/* × de suppression, en haut à droite de chaque conversation de l'historique. */
+.chat-history-delete {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted-fg);
+  background: transparent;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chat-history-delete:hover:not(:disabled) {
+  color: #fff;
+  background: var(--danger, #dc2626);
+}
+
+.chat-history-delete:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+/* Modale de confirmation (ex. suppression d'une conversation), centrée sur la page. */
+.confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(9, 18, 38, .45);
+  backdrop-filter: blur(3px);
+}
+
+.confirm-modal {
+  width: min(440px, 100%);
+  padding: 28px 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 24px 60px rgba(9, 18, 38, .3);
+  text-align: center;
+  animation: confirm-modal-in .18s ease-out;
+}
+
+@keyframes confirm-modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.confirm-modal-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--danger, #dc2626);
+  background: color-mix(in srgb, var(--danger, #dc2626) 12%, transparent);
+}
+
+.confirm-modal h3 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+}
+
+.confirm-modal p {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.confirm-modal .confirm-modal-error {
+  margin-top: 12px;
+  color: var(--danger, #dc2626);
+}
+
+.confirm-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.confirm-modal-actions .button {
+  min-width: 118px;
+}
+
+.confirm-modal-actions .button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
 }
 
 .chat-history-item:disabled {
@@ -1098,6 +1207,7 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 /* Profil académique (bac, notes) et compatibilité */
 .profile-section{margin-top:30px;padding-top:26px;border-top:1px solid var(--line)}.profile-section .eyebrow{margin-bottom:8px}.profile-hint{margin:0 0 18px;color:var(--muted);font-size:12px;line-height:1.6}.profile-grid.three{grid-template-columns:repeat(3,1fr)}
 .grades-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}.grades-grid input{padding:11px 14px}
+.core-subjects-list{display:grid;gap:12px}.core-subject-row{display:grid;grid-template-columns:1fr 140px 40px;gap:12px;align-items:end}.core-subject-row input{padding:11px 14px}.core-subject-remove{margin-bottom:2px}.core-subject-add{margin-top:16px}@media (max-width:600px){.core-subject-row{grid-template-columns:1fr 110px 36px}}
 .score-breakdown{display:grid;gap:9px;margin:-8px 0 20px}.score-breakdown span{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-bottom:4px}.score-breakdown b{color:var(--ink)}.score-breakdown i{display:block;height:5px;border-radius:5px;background:var(--soft);overflow:hidden}.score-breakdown em{display:block;height:100%;border-radius:5px;background:var(--purple)}
 .keywords .weak{color:var(--orange)}
 .profile-missing{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px;padding:14px 18px;border:1px dashed var(--purple);border-radius:10px;background:var(--soft);color:var(--ink);font-size:12px}
@@ -1543,13 +1653,13 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
 }
 
 .assistant-shell .message p {
-  padding: 9px 12px;
+  padding: 11px 14px;
   border: 1px solid #e0e8fa;
   border-radius: 5px 13px 13px 13px;
   color: #112348;
   background: linear-gradient(120deg, #f6f8ff, #e9efff);
-  font-size: 10px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .assistant-shell .message.user p {
