@@ -28,6 +28,7 @@ from .equivalence import (
     summarize,
 )
 from .equivalence_report import build_report_pdf
+from .notifications import notify, notify_staff
 from .models import (
     CurriculumSubject,
     EquivalenceMatch,
@@ -542,6 +543,17 @@ def submit_equivalence(
     run_analysis(db, req)  # Garantit une analyse à jour au moment du dépôt
     req.status = "soumis"
     req.submitted_at = _now()
+    program = db.get(Program, req.program_id)
+    notify_staff(
+        db,
+        "equivalence.submitted",
+        "Nouvelle demande d'équivalence",
+        f"{u.full_name} a soumis une demande d'équivalence"
+        + (f" pour « {program.name} »." if program else "."),
+        institution=program.institution if program else None,
+        link="equivalences",
+        equivalence_id=req.id,
+    )
     db.commit()
     db.refresh(req)
     return _request_out(db, req, for_staff=False)
@@ -686,6 +698,18 @@ def decide_equivalence(
     req.decided_by = u.id
     req.decided_at = _now()
     req.status = "decide"
+    program = db.get(Program, req.program_id)
+    notify(
+        db,
+        req.user_id,
+        "equivalence.decision",
+        "Décision rendue pour votre demande d'équivalence",
+        f"Avis : {DECISION_LABELS.get(v.decision, v.decision)}"
+        + (f" — niveau accordé : {req.admitted_level}." if req.admitted_level else ".")
+        + (f" Formation : « {program.name} »." if program else ""),
+        link="equivalence",
+        equivalence_id=req.id,
+    )
     db.commit()
     db.refresh(req)
     return _request_out(db, req, for_staff=True)

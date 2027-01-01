@@ -78,6 +78,18 @@ class Profile(Base):
     city = Column(String(80), nullable=True)  # Campus / Ville de prédilection
     learning_style = Column(String(40), nullable=True)  # "pratique", "theorique", "mixte"
     optional_subject_name = Column(String(80), nullable=True)  # Nom de la langue / matière optionnelle
+    # Licence / Master : diplôme obtenu, établissement et notes des matières de base.
+    degree_name = Column(String(160), nullable=True)  # Ex. « Licence en informatique »
+    institution = Column(String(160), nullable=True)  # Faculté / université / école
+    degree_year = Column(Integer, nullable=True)  # Année d'obtention du diplôme
+    degree_average = Column(Float, nullable=True)  # Moyenne générale du diplôme (/20)
+    # {"algorithmique": 15.5, ...} — noms libres saisis par l'utilisateur, notes /20.
+    core_subject_grades = Column(JSON, default=dict)
+    # Cycle préparatoire : concours d'entrée.
+    prepa_track = Column(String(80), nullable=True)  # Ex. MP, PC, PSI, TSI…
+    concours_year = Column(Integer, nullable=True)  # Année du concours / d'entrée en prépa
+    concours_average = Column(Float, nullable=True)  # Moyenne au concours (/20)
+    concours_rank = Column(Integer, nullable=True)  # Rang au concours
 
 
 class Conversation(Base):
@@ -145,6 +157,24 @@ class Appointment(Base):
     # Proposition de changement de créneau faite par l'administration (SA-73+)
     proposed_at = Column(DateTime(timezone=True), nullable=True)
     reschedule_note = Column(Text, nullable=True)
+
+
+class Notification(Base):
+    """Alerte in-app d'un utilisateur (candidat ↔ personnel)."""
+
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    kind = Column(String(60), nullable=False, index=True)  # ex. application.created
+    title = Column(String(200), nullable=False)
+    body = Column(Text, default="")
+    # Vue frontend vers laquelle naviguer au clic (ex. "equivalences", "application").
+    link = Column(String(120), nullable=True)
+    application_id = Column(Integer, ForeignKey("applications.id"), nullable=True)
+    equivalence_id = Column(Integer, ForeignKey("equivalence_requests.id"), nullable=True)
+    appointment_id = Column(Integer, ForeignKey("appointments.id"), nullable=True)
+    is_read = Column(Boolean, default=False, nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), default=now)
 
 
 # ---------------------------------------------------------------------------

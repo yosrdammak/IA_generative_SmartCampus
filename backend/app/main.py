@@ -50,6 +50,7 @@ from .models import (
     Application,
     Quiz,
     Appointment,
+    Notification,
     EquivalenceRequest,
     EquivalenceSubject,
     Filiere,
@@ -81,6 +82,7 @@ from .orientation import (
     second_cycle_notice,
 )
 from .orientation_rules import profile_from_text, read_exclusions, target_tracks
+from .notifications import format_when, notification_out, notify, notify_staff
 from .equivalence_api import (
     router as equivalence_router,
     REQUEST_STATUS_LABELS as EQUIVALENCE_STATUS_LABELS,
@@ -203,6 +205,15 @@ class ProfileIn(InputModel):
     city: Optional[str] = Field(default=None, max_length=80)
     learning_style: Optional[str] = Field(default=None, max_length=40)
     optional_subject_name: Optional[str] = Field(default=None, max_length=80)
+    degree_name: Optional[str] = Field(default=None, max_length=160)
+    institution: Optional[str] = Field(default=None, max_length=160)
+    degree_year: Optional[int] = Field(default=None, ge=1980)
+    degree_average: Optional[Grade] = None
+    core_subject_grades: dict[str, Grade] = Field(default_factory=dict)
+    prepa_track: Optional[str] = Field(default=None, max_length=80)
+    concours_year: Optional[int] = Field(default=None, ge=1980)
+    concours_average: Optional[Grade] = None
+    concours_rank: Optional[int] = Field(default=None, ge=1)
 
 
 class ChatIn(InputModel):
@@ -264,7 +275,19 @@ PROFILE_FIELDS = (
     "city",
     "learning_style",
     "optional_subject_name",
+    "degree_name",
+    "institution",
+    "degree_year",
+    "degree_average",
+    "core_subject_grades",
+    "prepa_track",
+    "concours_year",
+    "concours_average",
+    "concours_rank",
 )
+
+ACADEMIC_LEVELS = ["Bac", "Licence", "Cycle préparatoire", "Master"]
+PREPA_TRACKS = ["MP", "PC", "PSI", "PTSI", "TSI", "BCPST", "ATS", "Prépa intégrée"]
 
 
 def program_out(x):
@@ -439,8 +462,9 @@ def programs(db: Session = Depends(get_db)):
 @app.get("/api/profile")
 def get_profile(u: User = Depends(current_user), db: Session = Depends(get_db)):
     p = ensure_profile(db, u)
-    data = {k: getattr(p, k) for k in PROFILE_FIELDS}
+    data = {k: getattr(p, k, None) for k in PROFILE_FIELDS}
     data["subject_grades"] = p.subject_grades or {}
+    data["core_subject_grades"] = getattr(p, "core_subject_grades", None) or {}
     return data
 
 
@@ -454,6 +478,8 @@ def profile_options():
         "campuses": CAMPUSES,
         "cities": CITIES,
         "popular_interests": POPULAR_INTERESTS,
+        "academic_levels": ACADEMIC_LEVELS,
+        "prepa_tracks": PREPA_TRACKS,
     }
 
 
@@ -464,12 +490,28 @@ def update_profile(
     p = ensure_profile(db, u)
     if v.preferred_language not in ("fr", "en"):
         raise HTTPException(422, "Langue non prise en charge")
-    if v.bac_year is not None and v.bac_year > datetime.now(timezone.utc).year + 1:
+    current_year = datetime.now(timezone.utc).year + 1
+    if v.bac_year is not None and v.bac_year > current_year:
         raise HTTPException(422, "Année du bac invalide")
+    if v.degree_year is not None and v.degree_year > current_year:
+        raise HTTPException(422, "Année d'obtention du diplôme invalide")
+    if v.concours_year is not None and v.concours_year > current_year:
+        raise HTTPException(422, "Année du concours invalide")
     data = v.model_dump()
     if data["bac_average"] is not None:
         data["bac_average"] = round(data["bac_average"], 2)
+    if data["degree_average"] is not None:
+        data["degree_average"] = round(data["degree_average"], 2)
+    if data["concours_average"] is not None:
+        data["concours_average"] = round(data["concours_average"], 2)
     data["subject_grades"] = {k: round(g, 2) for k, g in v.subject_grades.items()}
+    # Noms de matières libres : on nettoie les clés (espaces, longueur, doublons).
+    core_grades = {}
+    for name, grade in v.core_subject_grades.items():
+        cleaned = " ".join(str(name).split())[:80]
+        if cleaned:
+            core_grades[cleaned] = round(grade, 2)
+    data["core_subject_grades"] = core_grades
     for field, value in data.items():
         setattr(p, field, value)
     db.commit()
@@ -525,6 +567,58 @@ def conversations(u: User = Depends(current_user), db: Session = Depends(get_db)
             }
         )
     return result
+
+
+@app.delete("/api/conversations/{conversation_id}")
+def delete_conversation(
+    conversation_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    conversation = owned(db, Conversation, conversation_id, u)
+    db.query(Message).filter_by(conversation_id=conversation.id).delete()
+    db.delete(conversation)
+    db.commit()
+    return {"message": "Conversation supprimée"}
+
+
+@app.get("/api/notifications")
+def list_notifications(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    items = (
+        db.query(Notification)
+        .filter_by(user_id=u.id)
+        .order_by(Notification.id.desc())
+        .limit(50)
+        .all()
+    )
+    return [notification_out(item) for item in items]
+
+
+@app.get("/api/notifications/unread-count")
+def notification_unread_count(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    count = (
+        db.query(Notification)
+        .filter_by(user_id=u.id, is_read=False)
+        .count()
+    )
+    return {"count": count}
+
+
+@app.post("/api/notifications/read-all")
+def notification_read_all(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.query(Notification).filter_by(user_id=u.id, is_read=False).update(
+        {Notification.is_read: True}, synchronize_session=False
+    )
+    db.commit()
+    return {"message": "Notifications marquées comme lues"}
+
+
+@app.post("/api/notifications/{notification_id}/read")
+def notification_mark_read(
+    notification_id: int, u: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    item = owned(db, Notification, notification_id, u)
+    item.is_read = True
+    db.commit()
+    return notification_out(item)
 
 
 @app.post("/api/chat")
@@ -594,6 +688,16 @@ def apply(
     a = Application(user_id=u.id, program_id=pr.id, phone=v.phone, consent=True)
     db.add(a)
     try:
+        db.flush()
+        notify_staff(
+            db,
+            "application.created",
+            "Nouvelle candidature",
+            f"{u.full_name} a candidaté à la formation « {pr.name} » ({pr.institution}).",
+            institution=pr.institution,
+            link="candidatures",
+            application_id=a.id,
+        )
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -799,7 +903,8 @@ def request_appointment(
     u: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    owned(db, Application, application_id, u)
+    application = owned(db, Application, application_id, u)
+    program = db.get(Program, application.program_id)
     when = validate_scheduled_at(v.scheduled_at)
     ap = db.query(Appointment).filter_by(application_id=application_id).first()
     if ap and ap.status != "cancelled":
@@ -814,6 +919,18 @@ def request_appointment(
             application_id=application_id, scheduled_at=when, status="requested"
         )
         db.add(ap)
+        db.flush()
+    notify_staff(
+        db,
+        "appointment.requested",
+        "Nouvelle demande de rendez-vous",
+        f"{u.full_name} demande un rendez-vous le {format_when(when)}"
+        + (f" pour « {program.name} »." if program else "."),
+        institution=program.institution if program else None,
+        link="appointments",
+        application_id=application_id,
+        appointment_id=ap.id,
+    )
     db.commit()
     db.refresh(ap)
     return {
@@ -829,7 +946,8 @@ def reschedule_appointment(
     u: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    owned(db, Application, application_id, u)
+    application = owned(db, Application, application_id, u)
+    program = db.get(Program, application.program_id)
     ap = db.query(Appointment).filter_by(application_id=application_id).first()
     if ap is None or ap.status == "cancelled":
         raise HTTPException(404, "Aucun rendez-vous actif à reporter")
@@ -840,6 +958,17 @@ def reschedule_appointment(
     ap.status = "requested"
     ap.proposed_at = None
     ap.reschedule_note = ""
+    notify_staff(
+        db,
+        "appointment.reschedule_requested",
+        "Demande de changement de créneau",
+        f"{u.full_name} souhaite déplacer son rendez-vous au {format_when(when)}"
+        + (f" (« {program.name} »)." if program else "."),
+        institution=program.institution if program else None,
+        link="appointments",
+        application_id=application_id,
+        appointment_id=ap.id,
+    )
     db.commit()
     db.refresh(ap)
     return appointment_out(ap)
@@ -851,16 +980,29 @@ def accept_appointment_proposal(
     u: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    owned(db, Application, application_id, u)
+    application = owned(db, Application, application_id, u)
+    program = db.get(Program, application.program_id)
     ap = db.query(Appointment).filter_by(application_id=application_id).first()
     if ap is None or ap.proposed_at is None:
         raise HTTPException(404, "Aucune proposition de créneau à accepter")
     if ap.status in ("cancelled", "completed"):
         raise HTTPException(409, "Ce rendez-vous ne peut plus être modifié")
+    accepted_when = ap.proposed_at
     ap.scheduled_at = ap.proposed_at
     ap.proposed_at = None
     ap.reschedule_note = ""
     ap.status = "confirmed"
+    notify_staff(
+        db,
+        "appointment.proposal_accepted",
+        "Créneau proposé accepté",
+        f"{u.full_name} a accepté le créneau du {format_when(accepted_when)}"
+        + (f" (« {program.name} »)." if program else "."),
+        institution=program.institution if program else None,
+        link="appointments",
+        application_id=application_id,
+        appointment_id=ap.id,
+    )
     db.commit()
     db.refresh(ap)
     return appointment_out(ap)
@@ -872,7 +1014,8 @@ def cancel_appointment(
     u: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    owned(db, Application, application_id, u)
+    application = owned(db, Application, application_id, u)
+    program = db.get(Program, application.program_id)
     ap = db.query(Appointment).filter_by(application_id=application_id).first()
     if ap is None:
         raise HTTPException(404, "Aucun rendez-vous à annuler")
@@ -882,6 +1025,17 @@ def cancel_appointment(
         ap.status = "cancelled"
         ap.proposed_at = None
         ap.reschedule_note = ""
+        notify_staff(
+            db,
+            "appointment.cancelled",
+            "Rendez-vous annulé par le candidat",
+            f"{u.full_name} a annulé son rendez-vous"
+            + (f" pour « {program.name} »." if program else "."),
+            institution=program.institution if program else None,
+            link="appointments",
+            application_id=application_id,
+            appointment_id=ap.id,
+        )
         db.commit()
         db.refresh(ap)
     return appointment_out(ap)
@@ -971,6 +1125,8 @@ def update_admin_appointment(
             raise HTTPException(403, "Accès refusé à ce rendez-vous")
     if v.status not in APPOINTMENT_STATUSES:
         raise HTTPException(422, "Statut de rendez-vous invalide")
+    previous_status = appointment.status
+    previous_when = appointment.scheduled_at
     if v.scheduled_at is not None:
         appointment.scheduled_at = validate_scheduled_at(v.scheduled_at)
         appointment.proposed_at = None
@@ -985,6 +1141,30 @@ def update_admin_appointment(
         appointment.proposed_at = None
         appointment.reschedule_note = ""
     appointment.status = v.status
+    if v.status != previous_status or appointment.scheduled_at != previous_when:
+        when_text = format_when(appointment.scheduled_at)
+        if v.status == "confirmed":
+            kind, title = "appointment.confirmed", "Rendez-vous confirmé"
+            body = f"Votre rendez-vous pour « {program.name} » est confirmé le {when_text}."
+        elif v.status == "cancelled":
+            kind, title = "appointment.cancelled_by_admin", "Rendez-vous annulé"
+            body = f"Votre rendez-vous pour « {program.name} » du {when_text} a été annulé par l'administration."
+        elif v.status == "completed":
+            kind, title = "appointment.completed", "Rendez-vous terminé"
+            body = f"Votre rendez-vous pour « {program.name} » du {when_text} est terminé."
+        else:
+            kind, title = "appointment.updated", "Rendez-vous mis à jour"
+            body = f"Votre rendez-vous pour « {program.name} » a été mis à jour : {when_text}."
+        notify(
+            db,
+            application.user_id,
+            kind,
+            title,
+            body,
+            link="application",
+            application_id=application.id,
+            appointment_id=appointment.id,
+        )
     db.commit()
     db.refresh(appointment)
     return _admin_appointment_out(
@@ -1017,6 +1197,18 @@ def admin_propose_reschedule(
         raise HTTPException(409, "Ce rendez-vous ne peut plus être modifié")
     appointment.proposed_at = validate_scheduled_at(v.scheduled_at)
     appointment.reschedule_note = (v.note or "").strip()
+    notify(
+        db,
+        application.user_id,
+        "appointment.reschedule_proposed",
+        "Nouveau créneau proposé",
+        f"L'administration vous propose un nouveau créneau le {format_when(appointment.proposed_at)}"
+        + (f" pour « {program.name} »." if program else ".")
+        + (f" Note : {appointment.reschedule_note}" if appointment.reschedule_note else ""),
+        link="application",
+        application_id=application.id,
+        appointment_id=appointment.id,
+    )
     db.commit()
     db.refresh(appointment)
     return _admin_appointment_out(
@@ -1070,8 +1262,9 @@ def _equivalence_summary(db: Session, req: EquivalenceRequest) -> dict:
 def _profile_out(profile: Optional[Profile]) -> Optional[dict]:
     if profile is None:
         return None
-    data = {k: getattr(profile, k) for k in PROFILE_FIELDS}
+    data = {k: getattr(profile, k, None) for k in PROFILE_FIELDS}
     data["subject_grades"] = profile.subject_grades or {}
+    data["core_subject_grades"] = getattr(profile, "core_subject_grades", None) or {}
     return data
 
 

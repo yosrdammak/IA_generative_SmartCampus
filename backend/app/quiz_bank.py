@@ -1,6 +1,6 @@
 """Banque de questions techniques du QCM.
 
-Le modèle local (qwen2.5:7b) donnait des corrigés faux : les réponses sont donc calculées
+Le modèle local (llama3.2:3b) donnait des corrigés faux : les réponses sont donc calculées
 ici (``N``) ou écrites à la main (``T``). La première réponse est la bonne ;
 elle est mélangée ensuite.
 
