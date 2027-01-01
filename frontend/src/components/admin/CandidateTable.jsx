@@ -48,8 +48,8 @@ export default function CandidateTable({ applications = [], onSelect }) {
         <tbody>
           {applications.map(application => (
             <tr key={application.id}>
-              <td>{application.id}</td>
-              <td>
+              <td data-label="ID">{application.id}</td>
+              <td data-label="Candidat">
                 {application.candidate_name || application.candidate_email ? (
                   <>
                     <strong>{application.candidate_name || '—'}</strong>
@@ -57,12 +57,12 @@ export default function CandidateTable({ applications = [], onSelect }) {
                   </>
                 ) : '—'}
               </td>
-              <td>
+              <td data-label="Formation">
                 {application.program_name || `Programme n°${application.program_id}`}
                 {application.program_institution ? ` (${application.program_institution})` : ''}
               </td>
-              <td>{application.phone || '—'}</td>
-              <td>
+              <td data-label="Téléphone">{application.phone || '—'}</td>
+              <td data-label="Rendez-vous">
                 {application.appointment ? (
                   <>
                     <StatusBadge status={application.appointment.status} />
@@ -75,16 +75,16 @@ export default function CandidateTable({ applications = [], onSelect }) {
                   </>
                 ) : '—'}
               </td>
-              <td><EquivalenceCell requests={application.equivalence_requests} /></td>
-              <td><QuizCell quiz={application.quiz} /></td>
-              <td><StatusBadge status={application.status} /></td>
-              <td>
+              <td data-label="Équivalence"><EquivalenceCell requests={application.equivalence_requests} /></td>
+              <td data-label="QCM"><QuizCell quiz={application.quiz} /></td>
+              <td data-label="Statut"><StatusBadge status={application.status} /></td>
+              <td data-label="Date">
                 {application.created_at
                   ? new Date(application.created_at).toLocaleDateString('fr-FR')
                   : '—'}
               </td>
               {onSelect && (
-                <td>
+                <td data-label="Détails">
                   <div className="admin-row-actions">
                     <button
                       type="button"

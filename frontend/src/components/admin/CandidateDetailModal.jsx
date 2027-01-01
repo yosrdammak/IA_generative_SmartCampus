@@ -104,6 +104,10 @@ export default function CandidateDetailModal({ application, onClose }) {
   const candidate = detail?.candidate || {}
   const profile = detail?.profile || null
   const subjectGrades = Object.entries(profile?.subject_grades || {})
+  const coreSubjectGrades = Object.entries(profile?.core_subject_grades || {})
+  const isDegreeProfile = ['Licence', 'Master'].includes(profile?.academic_level)
+  const isPrepaProfile = profile?.academic_level === 'Cycle préparatoire'
+  const fmtGrade = value => (value !== null && value !== undefined && value !== '' ? `${value}/20` : null)
   const equivalenceRequests = detail?.equivalence_requests || []
   const quiz = detail?.quiz || null
   const appointment = detail?.appointment || null
@@ -166,11 +170,33 @@ export default function CandidateDetailModal({ application, onClose }) {
                       { label: 'Budget annuel max', value: profile.max_budget !== null && profile.max_budget !== undefined ? `${profile.max_budget} DT` : null },
                       { label: 'Durée souhaitée', value: profile.study_duration ? `${profile.study_duration} an(s)` : null },
                       { label: 'Langue préférée', value: profile.preferred_language === 'en' ? 'Anglais' : 'Français' },
+                      ...(isDegreeProfile ? [
+                        { label: 'Diplôme', value: profile.degree_name },
+                        { label: 'Faculté / Université / École', value: profile.institution },
+                        { label: 'Année d’obtention', value: profile.degree_year },
+                        { label: 'Moyenne du diplôme', value: fmtGrade(profile.degree_average) },
+                      ] : []),
+                      ...(isPrepaProfile ? [
+                        { label: 'Filière de prépa', value: profile.prepa_track },
+                        { label: 'Année du concours', value: profile.concours_year },
+                        { label: 'Moyenne au concours', value: fmtGrade(profile.concours_average) },
+                        { label: 'Rang au concours', value: profile.concours_rank },
+                      ] : []),
                       { label: 'Matière optionnelle', value: profile.optional_subject_name },
                       { label: 'Centres d\'intérêt', value: profile.interests },
                       { label: 'Objectifs', value: profile.goals },
                     ]}
                   />
+                  {coreSubjectGrades.length > 0 && (
+                    <div>
+                      <small>Matières de base</small>
+                      <ul className="admin-detail-score-list">
+                        {coreSubjectGrades.map(([subject, grade]) => (
+                          <li key={subject}>{subject} : {grade}/20</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {subjectGrades.length > 0 && (
                     <div>
                       <small>Notes par matière</small>
