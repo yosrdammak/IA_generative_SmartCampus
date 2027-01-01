@@ -2057,14 +2057,24 @@ textarea {
   transition: background-color .16s var(--pro-ease), border-color .16s var(--pro-ease);
 }
 
-.chat-history-item:hover {
+.chat-history-item:hover,
+.chat-history-row:hover .chat-history-item {
   border-color: var(--pro-border-soft);
   background: var(--card);
 }
 
-.chat-history-item.active {
+.chat-history-item.active,
+.chat-history-row.active .chat-history-item {
   border-color: var(--pro-border-strong);
   background: var(--card);
+}
+
+.chat-history-delete {
+  color: var(--muted-fg);
+}
+
+.chat-history-delete:hover:not(:disabled) {
+  background: var(--danger, #dc2626);
 }
 
 .messages {
@@ -2095,8 +2105,8 @@ textarea {
   border-radius: 5px 14px 14px 14px;
   color: var(--foreground);
   background: var(--pro-surface-soft);
-  font-size: 12.5px;
-  line-height: 1.65;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .message.user p {
