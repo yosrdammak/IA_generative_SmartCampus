@@ -159,17 +159,17 @@ export default function AdminAppointments({ addToast }) {
                 return (
                   <Fragment key={appointment.id}>
                     <tr>
-                      <td>{appointment.id}</td>
-                      <td>
+                      <td data-label="ID">{appointment.id}</td>
+                      <td data-label="Candidat">
                         <strong>{appointment.candidate?.full_name || '—'}</strong>
                         <small>{appointment.candidate?.email || `Candidat n°${appointment.candidate?.id}`}</small>
                         <small>{appointment.phone || ''}</small>
                       </td>
-                      <td>
+                      <td data-label="Formation">
                         {appointment.program?.name}
                         <small>{appointment.program?.institution} · Dossier n°{appointment.application_id}</small>
                       </td>
-                      <td>
+                      <td data-label="Date souhaitée">
                         {formatDateTime(appointment.scheduled_at)}
                         <small>{APPOINTMENT_LABELS[appointment.status] || appointment.status}</small>
                         {appointment.proposed_at ? (
@@ -179,8 +179,8 @@ export default function AdminAppointments({ addToast }) {
                           </small>
                         ) : null}
                       </td>
-                      <td><StatusBadge status={appointment.status} /></td>
-                      <td>
+                      <td data-label="Statut"><StatusBadge status={appointment.status} /></td>
+                      <td data-label="Actions">
                         <div className="admin-appointment-actions">
                           {appointment.status === 'requested' && (
                             <>

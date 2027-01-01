@@ -273,3 +273,121 @@
   font-size: 0.78rem;
   color: var(--muted);
 }
+
+/* ── Écran réduit (≤ 1024px) : les tableaux deviennent des cartes empilées,
+   comme dans l'espace candidat — plus de tableau coupé ni de scroll horizontal.
+   Préfixe .admin-layout pour primer sur les thèmes chargés après ce fichier. ── */
+@media (max-width: 1024px) {
+  .admin-layout .admin-table-wrap {
+    overflow: visible;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .admin-layout .admin-data-table,
+  .admin-layout .admin-data-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-layout .admin-data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .admin-layout .admin-data-table tbody tr {
+    display: block;
+    margin-bottom: 0.9rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border, var(--line));
+    border-radius: 14px;
+    background: var(--card, var(--surface));
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+
+  .admin-layout .admin-data-table tbody tr:hover td {
+    background: transparent;
+  }
+
+  .admin-layout .admin-data-table td {
+    display: grid;
+    grid-template-columns: 118px minmax(0, 1fr);
+    gap: 0.35rem 0.9rem;
+    align-items: start;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border, var(--line));
+    overflow-wrap: anywhere;
+  }
+
+  .admin-layout .admin-data-table td:last-child {
+    border-bottom: none;
+  }
+
+  .admin-layout .admin-data-table td::before {
+    content: attr(data-label);
+    padding-top: 0.18rem;
+    color: var(--muted-fg, var(--muted));
+    font-family: 'DM Mono', monospace;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Cellules d'actions : le libellé passe au-dessus, les boutons s'étalent en pleine largeur utile. */
+  .admin-layout .admin-data-table td[data-label='Actions'],
+  .admin-layout .admin-data-table td[data-label='Détails'] {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-layout .admin-data-table td[data-label='Actions']::before,
+  .admin-layout .admin-data-table td[data-label='Détails']::before {
+    margin-bottom: 0.1rem;
+  }
+
+  .admin-layout .admin-appointment-actions .button,
+  .admin-layout .admin-row-actions .button {
+    flex: 1 1 150px;
+  }
+
+  /* Ligne dépliante « proposer un autre créneau » : pleine largeur, sans libellé. */
+  .admin-layout .admin-data-table .admin-reschedule-row td {
+    display: block;
+    padding: 0.25rem 0;
+    border-bottom: none;
+  }
+
+  .admin-layout .admin-reschedule-fields {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-layout .admin-reschedule-fields input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-layout .admin-reschedule-fields .button {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-layout .admin-data-table td {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-layout .admin-data-table td::before {
+    padding-top: 0;
+  }
+
+  .admin-layout .admin-appointment-actions .button,
+  .admin-layout .admin-row-actions .button {
+    flex-basis: 100%;
+  }
+}

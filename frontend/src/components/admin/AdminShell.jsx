@@ -10,6 +10,7 @@ import AdminAppointments from './views/AdminAppointments'
 import CandidateTable from './CandidateTable'
 import CandidateDetailModal from './CandidateDetailModal'
 import { api } from '../../api'
+import NotificationBell from '../notifications/NotificationBell'
 import './admin.css'
 
 const ADMIN_NAV = [
@@ -174,8 +175,12 @@ export default function AdminShell({ user, theme, toggle, logout }) {
       />
 
       <div className="admin-workspace">
-        {/* Page header — même boîte que l’espace candidat */}
+        {/* Page header — identique à l'espace candidat */}
         <header className="app-header admin-app-header">
+          {/* Logo visible uniquement sur mobile (remplace la sidebar masquée) */}
+          <div className="mobile-brand">
+            <img src="/smartCampus%20logo.png" alt="SmartCampus AI" style={{ width: 36, height: 36, objectFit: 'contain', borderRadius: 8 }} />
+          </div>
           <div className="app-header-title">
             <span className="app-header-icon" aria-hidden="true">
               <AdminHeaderIcon name={ADMIN_NAV.find(item => item.id === view)?.icon || 'home'} />
@@ -194,10 +199,7 @@ export default function AdminShell({ user, theme, toggle, logout }) {
                   <svg width="19" height="19" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3" /><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.3 3.3l1.4 1.4m8.6 8.6 1.4 1.4m0-11.4-1.4 1.4M4.7 13.3l-1.4 1.4" /></svg>
                 )}
               </button>
-              <button type="button" className="notification" aria-label="Notifications" title="Notifications">
-                <svg width="19" height="19" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 11h10l-1.2-1.7V6a3.8 3.8 0 0 0-7.6 0v3.3L4 11Zm4.2 2a1.1 1.1 0 0 0 1.6 0" /></svg>
-                <i />
-              </button>
+              <NotificationBell onNavigate={setView} />
             </div>
             <span className="header-divider" aria-hidden="true" />
             <div className="profile-trigger" title="Administration">

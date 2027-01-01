@@ -933,6 +933,20 @@
 }
 
 /* ── Responsive ── */
+@media (max-width: 1024px) {
+  .admin-workspace {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .admin-topbar {
+    flex-wrap: wrap;
+  }
+
+  .admin-modal {
+    padding: 1.1rem;
+  }
+}
+
 @media (max-width: 768px) {
   .admin-kpis-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -974,9 +988,54 @@
   }
 }
 
+@media (max-width: 767px) {
+  /* Décale le workspace pour laisser place au bouton hamburger fixe */
+  .admin-layout .admin-workspace {
+    width: 100%;
+    padding-top: 0;
+  }
+
+  /* Le header admin laisse la place au bouton hamburger (58px) */
+  .admin-layout .admin-app-header {
+    height: auto;
+    min-height: 80px;
+    padding-block: 14px;
+  }
+
+  .admin-hero {
+    padding: 1.25rem;
+  }
+
+  .admin-hero h1 {
+    font-size: 1.35rem;
+  }
+
+  .docs-table th:nth-child(3),
+  .docs-table td:nth-child(3) {
+    display: none;
+  }
+}
+
 @media (max-width: 480px) {
   .admin-kpis-grid {
     grid-template-columns: 1fr;
+  }
+
+  .admin-detail-list {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-topbar-title {
+    font-size: 1.1rem;
+  }
+
+  .admin-hero-actions {
+    flex-direction: column;
+  }
+
+  .admin-hero-actions .button {
+    width: 100%;
+    text-align: center;
   }
 }
 

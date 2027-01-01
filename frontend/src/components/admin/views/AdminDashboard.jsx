@@ -2,10 +2,120 @@ import { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import KpiCard from '../KpiCard'
 import PageHeader from '../../shared/PageHeader'
-import ChartPlaceholder from '../../charts/ChartPlaceholder'
-// ChartPlaceholder signature: { title, description }
 import CandidateTable from '../CandidateTable'
 import '../admin.css'
+
+/* ── Graphique à barres SVG ── */
+function DocsBarChart({ filieres, loading }) {
+  if (loading) {
+    return (
+      <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: '0.85rem' }}>
+        Chargement…
+      </div>
+    )
+  }
+
+  const data = filieres
+    .map(f => ({ label: f.label ?? f.code ?? '—', value: f.doc_count ?? 0 }))
+    .filter(d => d.value > 0)
+    .sort((a, b) => b.value - a.value)
+
+  if (data.length === 0) {
+    return (
+      <div style={{ height: 140, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', fontSize: '0.85rem' }}>
+        Aucune donnée disponible.
+      </div>
+    )
+  }
+
+  const maxVal = Math.max(...data.map(d => d.value))
+  const barH = 180
+  const barW = Math.max(36, Math.min(64, Math.floor(600 / data.length) - 12))
+  const gap = Math.max(8, Math.min(18, Math.floor(80 / data.length)))
+  const totalW = data.length * (barW + gap) - gap
+  const colors = ['#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe']
+
+  return (
+    <div style={{ overflowX: 'auto', paddingBottom: '0.5rem' }}>
+      <svg
+        viewBox={`0 0 ${totalW + 32} ${barH + 56}`}
+        width="100%"
+        style={{ minWidth: Math.min(totalW + 32, 320), maxWidth: '100%', display: 'block' }}
+        aria-label="Graphique : documents par filière"
+        role="img"
+      >
+        {/* Lignes de grille */}
+        {[0.25, 0.5, 0.75, 1].map(pct => {
+          const y = 8 + barH * (1 - pct)
+          return (
+            <g key={pct}>
+              <line x1="0" y1={y} x2={totalW + 32} y2={y} stroke="var(--line)" strokeWidth="1" strokeDasharray="4 3" />
+              <text x="0" y={y - 3} fontSize="9" fill="var(--muted)" fontFamily="ui-monospace,monospace">
+                {Math.round(maxVal * pct)}
+              </text>
+            </g>
+          )
+        })}
+
+        {/* Barres */}
+        {data.map((d, i) => {
+          const h = Math.max(4, Math.round((d.value / maxVal) * barH))
+          const x = i * (barW + gap)
+          const y = 8 + barH - h
+          const color = colors[i % colors.length]
+          const shortLabel = d.label.length > 10 ? d.label.slice(0, 9) + '…' : d.label
+          return (
+            <g key={d.label}>
+              {/* Barre */}
+              <rect
+                x={x}
+                y={y}
+                width={barW}
+                height={h}
+                rx="5"
+                fill={color}
+                opacity="0.88"
+              />
+              {/* Valeur au-dessus */}
+              <text
+                x={x + barW / 2}
+                y={y - 5}
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="700"
+                fill="var(--ink)"
+                fontFamily="ui-monospace,monospace"
+              >
+                {d.value}
+              </text>
+              {/* Label sous la barre */}
+              <text
+                x={x + barW / 2}
+                y={barH + 22}
+                textAnchor="middle"
+                fontSize="9"
+                fill="var(--muted)"
+                fontFamily="ui-sans-serif,sans-serif"
+              >
+                {shortLabel}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
+
+      {/* Légende complète */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1rem', marginTop: '0.75rem' }}>
+        {data.map((d, i) => (
+          <span key={d.label} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--muted)' }}>
+            <span style={{ width: 10, height: 10, borderRadius: 3, background: colors[i % colors.length], display: 'inline-block', flexShrink: 0 }} />
+            {d.label} — {d.value} doc{d.value > 1 ? 's' : ''}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export default function AdminDashboard({ addToast, onNavigate }) {
   const [filieres, setFilieres] = useState([])
@@ -103,17 +213,14 @@ export default function AdminDashboard({ addToast, onNavigate }) {
         />
       </div>
 
-      {/* Chart */}
+      {/* Chart — Docs par filière */}
       <div className="chart-placeholder-admin">
         <PageHeader
           eyebrow="VISUALISATION"
           title="Documents par filière"
           description="Répartition des documents RAG indexés par filière et catégorie."
         />
-        <ChartPlaceholder
-          title="Documents par filière"
-          description={`${filieres.map(f => `${f.label}: ${f.doc_count ?? 0} doc(s)`).join(' · ') || 'Aucune donnée disponible'}`}
-        />
+        <DocsBarChart filieres={filieres} loading={loading} />
       </div>
 
       {/* Recent docs */}
