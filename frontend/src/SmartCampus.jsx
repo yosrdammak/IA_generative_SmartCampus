@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { Fragment, useEffect, useRef, useState } from 'react'
 import { api, clearSession, saveSession, storedUser } from './api'
 import EmptyState from './components/shared/EmptyState'
 import './SmartCampus.css'
@@ -359,7 +359,9 @@ const DEFAULT_SECTION_SUBJECTS = {
 // Niveaux proposés dans « Niveau d'études actuel » : chaque choix affiche
 // un formulaire différent (notes du bac, diplôme licence/master, concours prépa).
 const ACADEMIC_LEVELS = ['Bac', 'Licence', 'Cycle préparatoire', 'Master']
-const PREPA_TRACKS = ['MP', 'PC', 'PSI', 'PTSI', 'TSI', 'BCPST', 'ATS', 'Prépa intégrée']
+const LICENCE_YEARS = [[1, '1re année'], [2, '2e année'], [3, '3e année']]
+const LICENCE_FIELDS = LICENCE_YEARS.flatMap(([year]) => [`degree_average_${year}`, `degree_rank_${year}`])
+const PREPA_TRACKS = ['MP', 'PC', 'PT', 'PSI', 'PTSI', 'TSI', 'BCPST', 'ATS', 'Prépa intégrée']
 
 // Ramène une ancienne valeur libre (« Prépa 1 », « Licence 2 », « Bac+2 »…)
 // vers l'une des quatre catégories affichées.
@@ -391,7 +393,7 @@ function Profile({ user }) {
     degree_name: '',
     institution: '',
     degree_year: '',
-    degree_average: '',
+    ...Object.fromEntries(LICENCE_FIELDS.map(field => [field, ''])),
     // Master
     master_name: '',
     master_institution: '',
@@ -403,9 +405,7 @@ function Profile({ user }) {
     concours_average: '',
     concours_rank: '',
   })
-  // Matières de base : séparées pour licence et master
-  const [coreSubjects, setCoreSubjects] = useState([])         // licence
-  const [masterSubjects, setMasterSubjects] = useState([])     // master
+  const [masterSubjects, setMasterSubjects] = useState([])
   const [options, setOptions] = useState({
     bac_sections: [],
     subjects: [],
@@ -424,11 +424,6 @@ function Profile({ user }) {
     Promise.all([api.profile(), api.profileOptions()])
       .then(([profile, opts]) => {
         setOptions(opts)
-        setCoreSubjects(
-          Object.entries(profile.core_subject_grades || {}).map(([name, grade]) => ({
-            name, grade: String(grade),
-          }))
-        )
         setMasterSubjects(
           Object.entries(profile.master_subject_grades || {}).map(([name, grade]) => ({
             name, grade: String(grade),
@@ -451,7 +446,7 @@ function Profile({ user }) {
           degree_name: profile.degree_name || '',
           institution: profile.institution || '',
           degree_year: profile.degree_year ?? '',
-          degree_average: profile.degree_average ?? '',
+          ...Object.fromEntries(LICENCE_FIELDS.map(field => [field, profile[field] ?? ''])),
           master_name: profile.master_name || '',
           master_institution: profile.master_institution || '',
           master_year: profile.master_year ?? '',
@@ -468,12 +463,6 @@ function Profile({ user }) {
 
   const setGrade = (subject, value) =>
     setForm({ ...form, subject_grades: { ...form.subject_grades, [subject]: value } })
-
-  const setCoreSubject = (index, field, value) =>
-    setCoreSubjects(rows => rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)))
-  const addCoreSubject = () => setCoreSubjects(rows => [...rows, { name: '', grade: '' }])
-  const removeCoreSubject = (index) =>
-    setCoreSubjects(rows => rows.filter((_, i) => i !== index))
 
   const setMasterSubject = (index, field, value) =>
     setMasterSubjects(rows => rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)))
@@ -520,12 +509,7 @@ function Profile({ user }) {
         degree_name: form.degree_name?.trim() || null,
         institution: form.institution?.trim() || null,
         degree_year: toNumber(form.degree_year),
-        degree_average: toNumber(form.degree_average),
-        core_subject_grades: Object.fromEntries(
-          coreSubjects
-            .filter(row => row.name?.trim() && row.grade !== '' && row.grade !== null && !isNaN(Number(row.grade)))
-            .map(row => [row.name.trim(), Number(row.grade)])
-        ),
+        ...Object.fromEntries(LICENCE_FIELDS.map(field => [field, toNumber(form[field])])),
         master_name: form.master_name?.trim() || null,
         master_institution: form.master_institution?.trim() || null,
         master_year: toNumber(form.master_year),
@@ -558,7 +542,6 @@ function Profile({ user }) {
   const isMasterLevel = form.academic_level === 'Master'
   const isDegreeLevel = isLicenceLevel || isMasterLevel
   const isPrepaLevel = form.academic_level === 'Cycle préparatoire'
-  const degreeLabel = isMasterLevel ? 'Master' : 'Licence'
   // Le bac est demandé pour tous les niveaux
   const showBacSection = Boolean(form.academic_level)
 
@@ -859,12 +842,12 @@ function Profile({ user }) {
         </>
         )}
 
-        {/* Licence / Master : diplôme obtenu et matières de base */}
+        {/* Licence / Master : diplôme obtenu et résultats de chaque année */}
         {isDegreeLevel && (
         <>
         <div className="profile-section">
           <p className="eyebrow">LICENCE</p>
-          <p className="profile-hint">Indiquez votre licence — établissement, filière, moyenne et année d’obtention.</p>
+          <p className="profile-hint">Indiquez votre licence — établissement, filière et année d’obtention.</p>
           <div className="profile-grid three">
             <label>
               Licence (filière / diplôme)
@@ -895,70 +878,43 @@ function Profile({ user }) {
                 placeholder={String(CURRENT_YEAR)}
               />
             </label>
-            <label>
-              Moyenne de la licence (/20)
-              <input
-                type="number"
-                min="0"
-                max="20"
-                step="0.01"
-                value={form.degree_average}
-                onChange={e => setForm({ ...form, degree_average: e.target.value })}
-                placeholder="Ex. 13.75"
-              />
-            </label>
           </div>
         </div>
 
         <div className="profile-section">
-          <p className="eyebrow">MATIÈRES — LICENCE</p>
+          <p className="eyebrow">RÉSULTATS — LICENCE</p>
           <p className="profile-hint">
-            Renseignez vos notes dans les matières principales de votre licence (sur 20). Les notes ≥ 14 sont considérées comme des points forts.
+            Indiquez votre moyenne et votre rang pour chaque année. La moyenne de la licence est calculée automatiquement.
           </p>
-          {coreSubjects.length === 0 ? (
-            <div className="section-empty-hint">
-              <span className="hint-icon">ℹ️</span>
-              <span>Aucune matière de base ajoutée pour le moment. Cliquez sur « Ajouter une matière » pour saisir vos notes.</span>
-            </div>
-          ) : (
-            <div className="core-subjects-list">
-              {coreSubjects.map((row, index) => (
-                <div className="core-subject-row" key={index}>
-                  <label>
-                    Matière
-                    <input
-                      type="text"
-                      value={row.name}
-                      onChange={e => setCoreSubject(index, 'name', e.target.value)}
-                      placeholder="Ex. Algorithmique, Bases de données…"
-                    />
-                  </label>
-                  <label>
-                    Note (/20)
-                    <input
-                      type="number"
-                      min="0"
-                      max="20"
-                      step="0.25"
-                      value={row.grade}
-                      onChange={e => setCoreSubject(index, 'grade', e.target.value)}
-                      placeholder="—"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="icon-button core-subject-remove"
-                    onClick={() => removeCoreSubject(index)}
-                    aria-label={`Retirer ${row.name || 'cette matière'}`}
-                    title="Retirer cette matière"
-                  >×</button>
-                </div>
-              ))}
-            </div>
-          )}
-          <button type="button" className="button ghost core-subject-add" onClick={addCoreSubject}>
-            + Ajouter une matière
-          </button>
+          <div className="profile-grid">
+            {LICENCE_YEARS.map(([year, label]) => (
+              <Fragment key={year}>
+                <label>
+                  Moyenne {label} (/20)
+                  <input
+                    type="number"
+                    min="0"
+                    max="20"
+                    step="0.01"
+                    value={form[`degree_average_${year}`]}
+                    onChange={e => setForm({ ...form, [`degree_average_${year}`]: e.target.value })}
+                    placeholder="Ex. 13.75"
+                  />
+                </label>
+                <label>
+                  Rang {label}
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={form[`degree_rank_${year}`]}
+                    onChange={e => setForm({ ...form, [`degree_rank_${year}`]: e.target.value })}
+                    placeholder="Ex. 12"
+                  />
+                </label>
+              </Fragment>
+            ))}
+          </div>
         </div>
         </>
         )}

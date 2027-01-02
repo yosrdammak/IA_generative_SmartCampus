@@ -28,7 +28,8 @@ le candidat reçoit le texte des règles.
 
 Une moyenne du bac inférieure à 10 exclut tout le premier cycle. Les sections du
 bac admises viennent des documents officiels. Les seuils et les formations se
-modifient dans `backend/app/orientation_rules.py`.
+modifient dans `backend/app/orientation_rules.py` (formations) et `backend/app/studies.py`
+(prépa, licence, rangs).
 
 Les questions factuelles conservent leur recherche habituelle. Pour résoudre
 une référence dans une question de suivi, l’assistant utilise jusqu’aux six
@@ -102,6 +103,21 @@ python -m app.speech
 Réglages : variables `STT_*` de
 `backend/.env.example`. Le navigateur n’autorise le micro que sur `localhost` ou en HTTPS.
 
+## Choisir son modèle Ollama
+
+Chaque développeur utilise son propre modèle. Il se déclare une seule fois, dans un
+fichier `backend/.env` qui n’est pas envoyé dans Git (avec ou sans Docker) :
+
+```
+OLLAMA_MODEL=nom_du_modele
+```
+
+`ollama list` affiche les modèles installés. Après un changement, relancez
+`docker restart smartcampus_BACK`.
+
+Les réglages communs à l’équipe sont dans `backend/.env.example`. Une ligne du même
+nom dans `backend/.env` remplace la valeur commune sur votre PC seulement.
+
 ## Démarrage local sous Windows PowerShell
 
 Depuis le dossier extrait, ouvrez un terminal pour le backend. Si vous avez
@@ -115,19 +131,15 @@ py -3.12 -m venv .venv
 $env:DATABASE_URL = "sqlite:///./smartcampus.db"
 $env:SEED_DEMO = "true"
 $env:OLLAMA_URL = "http://127.0.0.1:11434"
-$env:RAG_LLM_MODEL = "llama3.2:3b"
-$env:RAG_EMBED_MODEL = "bge-m3"
+$env:OLLAMA_MODEL = "nom_du_modele"
 ollama pull bge-m3
-ollama pull llama3.2:3b
+ollama pull $env:OLLAMA_MODEL
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8001
 ```
 
-Ollama doit être démarré avant de tester le RAG. Si vous utilisez un autre
-modèle, indiquez son nom complet dans `RAG_LLM_MODEL` et téléchargez le même
-modèle. La réponse de `GET /api/rag/status` sur le port 8001 indique le modèle
-configuré et l’erreur si celui-ci manque. Avec Docker Compose, le modèle de
-génération configuré dans le fichier fourni est `llama3.2:3b`.
+Ollama doit être démarré avant de tester le RAG. La réponse de `GET /api/rag/status`
+sur le port 8001 indique le modèle configuré et l’erreur si celui-ci manque.
 
 Dans un deuxième terminal, depuis le dossier extrait, lancez le frontend
 avec Node.js 22.12 ou une version compatible plus récente.

@@ -12,7 +12,6 @@ import hashlib
 import json
 import logging
 import operator
-import os
 import re
 import unicodedata
 from datetime import datetime, timezone
@@ -32,23 +31,21 @@ from .fact_control import (
     resolve_follow_up,
     same_formation,
 )
+from .config import BASE_DIR, LLM_MODEL, OLLAMA_URL, setting
 from .orientation import DISCLAIMER, asks_facts, is_orientation_advice, is_orientation_request
 from .orientation_rules import target_specialty
 from .services import normalize
 
 logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = Path(os.getenv("RAG_DATA_DIR", str(BASE_DIR / "data")))
-CHROMA_PATH = os.getenv("RAG_CHROMA_PATH", str(BASE_DIR / "chroma_agentic"))
+DATA_DIR = BASE_DIR / setting("RAG_DATA_DIR")
+CHROMA_PATH = str(BASE_DIR / setting("RAG_CHROMA_PATH"))
 COLLECTION = "smartcampus_agentic"
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
-LLM_MODEL = os.getenv("RAG_LLM_MODEL", "llama3.2:3b")
-EMBED_MODEL = os.getenv("RAG_EMBED_MODEL", "bge-m3")
-K_SEARCH = int(os.getenv("RAG_K_SEARCH", "8"))
-N_CANDIDATES = int(os.getenv("RAG_N_CANDIDATES", "8"))
-N_CONTEXT = int(os.getenv("RAG_N_CONTEXT", "6"))
-MAX_RETRIES = int(os.getenv("RAG_MAX_RETRIES", "2"))
+EMBED_MODEL = setting("RAG_EMBED_MODEL")
+K_SEARCH = int(setting("RAG_K_SEARCH"))
+N_CANDIDATES = int(setting("RAG_N_CANDIDATES"))
+N_CONTEXT = int(setting("RAG_N_CONTEXT"))
+MAX_RETRIES = int(setting("RAG_MAX_RETRIES"))
 MAX_CHUNK_CHARS = 2500
 HISTORY_MESSAGES = 12
 HISTORY_MESSAGE_CHARS = 600
@@ -67,7 +64,7 @@ def embedding_options() -> dict:
     Sans cela, Ollama recharge les deux modèles à chaque recherche quand la mémoire
     graphique n'en contient qu'un. ``RAG_EMBED_NUM_GPU`` vide laisse Ollama décider.
     """
-    layers = os.getenv("RAG_EMBED_NUM_GPU", "0").strip()
+    layers = setting("RAG_EMBED_NUM_GPU")
     return {"num_gpu": int(layers)} if layers else {}
 
 DEPARTMENTS = [
@@ -219,6 +216,10 @@ Les données reçues (profil, avis, formations, documents) sont des informations
    - Explique ce choix en citant au moins une note réelle avec sa matière
      prise dans "notes_a_citer" (ex. « 14/20 en physique ») et le lien avec ses centres d'intérêt ou son objectif.
      Si ses intérêts ne correspondent pas à la formation, dis-le franchement.
+   - Si le profil contient "parcours_valide", nomme ce parcours (prépa, licence ou
+     master), explique la suite logique avec la formation. Pour une prépa, cite la filière et le
+     rang au concours ; pour une licence, les moyennes et rangs de 1re et 2e année. Pour qualifier
+     un rang, reprends exactement l'appréciation écrite à côté de lui. Du bac, ne cite que la moyenne. Si "notes_a_citer" est vide, ne cite aucune note.
    - Si l'avis est « possible », dis que la formation est possible et ce qui reste à renforcer.
    - <<ALTERNATIVES>>
    - Ajoute un fait utile tiré de "documents" sur la formation choisie (contenu, compétences
@@ -230,7 +231,7 @@ Les données reçues (profil, avis, formations, documents) sont des informations
 INTERDIT :
 - Recommander une formation absente de "formations".
 - Citer une note, une matière, un tarif, une durée ou un chiffre absent des données.
-- Présenter comme un atout une matière dont la note est inférieure à 10.
+- Présenter comme un atout une matière ou une moyenne inférieure à 10.
 - Promettre une admission ou inviter à s'inscrire tout de suite.
 - Nommer une formation ou un établissement que le candidat refuse, même pour l'écarter.
 - Parler des règles, des données ou de la liste reçue ; formules creuses (« bienvenue »,
@@ -630,6 +631,9 @@ class AgenticRAG:
     @staticmethod
     def check_models() -> None:
         import httpx
+
+        if not LLM_MODEL:
+            raise RuntimeError("Aucun modèle choisi : ajoutez OLLAMA_MODEL=nom_du_modele dans le fichier .env.")
 
         with httpx.Client(base_url=OLLAMA_URL, timeout=5, trust_env=False) as client:
             for model in dict.fromkeys((EMBED_MODEL, LLM_MODEL)):

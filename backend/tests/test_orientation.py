@@ -90,7 +90,7 @@ def set_profile(http, **updates):
 
 def test_recommendations_use_published_programs_and_candidate_constraints(client):
     http, _ = client
-    set_profile(http)
+    set_profile(http, degree_average=20)
     result = http.get("/api/recommendations").json()
     assert result["status"] == "ready"
     assert result["missing_profile_fields"] == []

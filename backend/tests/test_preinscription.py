@@ -806,15 +806,30 @@ def test_profile_degree_details_for_licence(client):
         "degree_name": "Licence en informatique",
         "institution": "Faculté des sciences de Sfax",
         "degree_year": 2024,
-        "degree_average": 13.75,
-        "core_subject_grades": {"Algorithmique": 15.5, "Bases de données": 12},
+        "degree_average_1": 12, "degree_rank_1": 20,
+        "degree_average_2": 13.25, "degree_rank_2": 11,
+        "degree_average_3": 16, "degree_rank_3": 3,
     })
     assert profile["academic_level"] == "Licence"
     assert profile["degree_name"] == "Licence en informatique"
     assert profile["institution"] == "Faculté des sciences de Sfax"
     assert profile["degree_year"] == 2024
     assert profile["degree_average"] == 13.75
-    assert profile["core_subject_grades"] == {"Algorithmique": 15.5, "Bases de données": 12}
+    assert [profile[f"degree_average_{year}"] for year in (1, 2, 3)] == [12, 13.25, 16]
+    assert [profile[f"degree_rank_{year}"] for year in (1, 2, 3)] == [20, 11, 3]
+    assert "core_subject_grades" not in profile
+    # Années effacées : la moyenne calculée disparaît avec elles.
+    cleared = _put_profile(http, candidate_headers, {"academic_level": "Licence", "degree_average": 13.75})
+    assert cleared["degree_average"] is None and cleared["degree_rank_3"] is None
+
+
+@pytest.mark.parametrize("field, value", [
+    ("degree_average_1", 21), ("degree_average_3", -1), ("degree_rank_2", 0),
+])
+def test_profile_rejects_impossible_licence_results(client, field, value):
+    http, candidate_headers, *_rest = client
+    response = http.put("/api/profile", json={"academic_level": "Licence", field: value}, headers=candidate_headers)
+    assert response.status_code == 422
 
 
 def test_profile_concours_details_for_prepa(client):
@@ -832,7 +847,7 @@ def test_profile_concours_details_for_prepa(client):
     assert profile["concours_year"] == 2025
     assert profile["concours_average"] == 15.25
     assert profile["concours_rank"] == 42
-    assert profile["core_subject_grades"] == {}
+    assert profile["degree_average_1"] is None
 
 
 def test_delete_conversation_removes_it_and_its_messages(client):

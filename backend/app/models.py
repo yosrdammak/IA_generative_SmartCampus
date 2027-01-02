@@ -78,12 +78,18 @@ class Profile(Base):
     city = Column(String(80), nullable=True)  # Campus / Ville de prédilection
     learning_style = Column(String(40), nullable=True)  # "pratique", "theorique", "mixte"
     optional_subject_name = Column(String(80), nullable=True)  # Nom de la langue / matière optionnelle
-    # Licence / Master : diplôme obtenu, établissement et notes des matières de base.
+    # Licence / Master : diplôme obtenu, établissement et moyenne et rang de chaque année.
     degree_name = Column(String(160), nullable=True)  # Ex. « Licence en informatique »
     institution = Column(String(160), nullable=True)  # Faculté / université / école
     degree_year = Column(Integer, nullable=True)  # Année d'obtention du diplôme
-    degree_average = Column(Float, nullable=True)  # Moyenne générale du diplôme (/20)
-    # {"algorithmique": 15.5, ...} — noms libres saisis par l'utilisateur, notes /20.
+    degree_average = Column(Float, nullable=True)  # Moyenne des années renseignées (/20), calculée
+    degree_average_1 = Column(Float, nullable=True)
+    degree_rank_1 = Column(Integer, nullable=True)
+    degree_average_2 = Column(Float, nullable=True)
+    degree_rank_2 = Column(Integer, nullable=True)
+    degree_average_3 = Column(Float, nullable=True)
+    degree_rank_3 = Column(Integer, nullable=True)
+    # Ancienne saisie par matière : n'est plus utilisée, conservée pour ne rien effacer.
     core_subject_grades = Column(JSON, default=dict)
     # Master : informations spécifiques au master (en plus de la licence ci-dessus).
     master_name = Column(String(160), nullable=True)        # Ex. « Mastère en IA »

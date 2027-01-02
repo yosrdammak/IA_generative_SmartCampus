@@ -1,6 +1,6 @@
 """Opt-in, idempotent demonstration data; never reset existing passwords."""
 
-import os
+from .config import setting
 from .models import User, Program, Profile, CurriculumSubject
 from .security import hash_password
 
@@ -56,7 +56,7 @@ def seed_demo(db):
             ):
                 if getattr(program, field, None) is None and field in data:
                     setattr(program, field, data[field])
-    password = os.getenv("DEMO_PASSWORD", "DemoCampus2026!")
+    password = setting("DEMO_PASSWORD")
     for email, name, role in [
         ("candidat@demo.tn", "Candidat Démo", "candidate"),
         ("admin@demo.tn", "Administration Démo", "admin"),

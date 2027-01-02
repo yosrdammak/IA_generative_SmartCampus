@@ -4,7 +4,7 @@ import re
 from types import SimpleNamespace
 from typing import NamedTuple
 
-from .orientation_rules import study_level
+from .studies import study_level
 from .services import normalize
 
 

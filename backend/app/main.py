@@ -1,6 +1,5 @@
 import logging
 import mimetypes
-import os
 import re
 import secrets
 import time
@@ -21,7 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .agentic_rag import DATA_DIR, DEPARTMENTS, HISTORY_MESSAGES, HISTORY_MESSAGE_CHARS, department_for_document
-from .config import CORS_ORIGINS, GOOGLE_CLIENT_ID
+from .config import CORS_ORIGINS, GOOGLE_CLIENT_ID, setting
 from .seed import seed_demo
 from .services import (
     chat_reply,
@@ -98,7 +97,7 @@ async def lifespan(app: FastAPI):
     # Schema is managed by Alembic (see README and Docker CMD).
     with SessionLocal() as db:
         _restore_missing_rag_documents(db)
-    if os.getenv("SEED_DEMO", "false").lower() == "true":
+    if setting("SEED_DEMO").lower() == "true":
         with SessionLocal() as db:
             seed_demo(db)
     with SessionLocal() as db:
@@ -209,7 +208,12 @@ class ProfileIn(InputModel):
     institution: Optional[str] = Field(default=None, max_length=160)
     degree_year: Optional[int] = Field(default=None, ge=1980)
     degree_average: Optional[Grade] = None
-    core_subject_grades: dict[str, Grade] = Field(default_factory=dict)
+    degree_average_1: Optional[Grade] = None
+    degree_rank_1: Optional[int] = Field(default=None, ge=1)
+    degree_average_2: Optional[Grade] = None
+    degree_rank_2: Optional[int] = Field(default=None, ge=1)
+    degree_average_3: Optional[Grade] = None
+    degree_rank_3: Optional[int] = Field(default=None, ge=1)
     master_name: Optional[str] = Field(default=None, max_length=160)
     master_institution: Optional[str] = Field(default=None, max_length=160)
     master_year: Optional[int] = Field(default=None, ge=1980)
@@ -284,7 +288,12 @@ PROFILE_FIELDS = (
     "institution",
     "degree_year",
     "degree_average",
-    "core_subject_grades",
+    "degree_average_1",
+    "degree_rank_1",
+    "degree_average_2",
+    "degree_rank_2",
+    "degree_average_3",
+    "degree_rank_3",
     "master_name",
     "master_institution",
     "master_year",
@@ -297,7 +306,7 @@ PROFILE_FIELDS = (
 )
 
 ACADEMIC_LEVELS = ["Bac", "Licence", "Cycle préparatoire", "Master"]
-PREPA_TRACKS = ["MP", "PC", "PSI", "PTSI", "TSI", "BCPST", "ATS", "Prépa intégrée"]
+PREPA_TRACKS = ["MP", "PC", "PT", "PSI", "PTSI", "TSI", "BCPST", "ATS", "Prépa intégrée"]
 
 
 def program_out(x):
@@ -350,7 +359,7 @@ def ensure_profile(db, user):
 @app.get("/health")
 def health(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
-    return {"status": "ok", "chat_provider": os.getenv("CHAT_PROVIDER", "catalogue")}
+    return {"status": "ok", "chat_provider": setting("CHAT_PROVIDER")}
 
 
 @app.get("/")
@@ -474,7 +483,6 @@ def get_profile(u: User = Depends(current_user), db: Session = Depends(get_db)):
     p = ensure_profile(db, u)
     data = {k: getattr(p, k, None) for k in PROFILE_FIELDS}
     data["subject_grades"] = p.subject_grades or {}
-    data["core_subject_grades"] = getattr(p, "core_subject_grades", None) or {}
     data["master_subject_grades"] = getattr(p, "master_subject_grades", None) or {}
     return data
 
@@ -511,20 +519,22 @@ def update_profile(
     data = v.model_dump()
     if data["bac_average"] is not None:
         data["bac_average"] = round(data["bac_average"], 2)
-    if data["degree_average"] is not None:
-        data["degree_average"] = round(data["degree_average"], 2)
+    # La moyenne de la licence est celle des années renseignées.
+    yearly = [f"degree_average_{year}" for year in (1, 2, 3)]
+    averages = [data[field] for field in yearly if data[field] is not None]
+    if averages:
+        data["degree_average"] = sum(averages) / len(averages)
+    elif any(getattr(p, field) is not None for field in yearly):
+        data["degree_average"] = None
+    for field in ("degree_average", *yearly):
+        if data[field] is not None:
+            data[field] = round(data[field], 2)
     if data.get("master_average") is not None:
         data["master_average"] = round(data["master_average"], 2)
     if data["concours_average"] is not None:
         data["concours_average"] = round(data["concours_average"], 2)
     data["subject_grades"] = {k: round(g, 2) for k, g in v.subject_grades.items()}
     # Noms de matières libres : on nettoie les clés (espaces, longueur, doublons).
-    core_grades = {}
-    for name, grade in v.core_subject_grades.items():
-        cleaned = " ".join(str(name).split())[:80]
-        if cleaned:
-            core_grades[cleaned] = round(grade, 2)
-    data["core_subject_grades"] = core_grades
     master_grades = {}
     for name, grade in v.master_subject_grades.items():
         cleaned = " ".join(str(name).split())[:80]
@@ -1283,7 +1293,6 @@ def _profile_out(profile: Optional[Profile]) -> Optional[dict]:
         return None
     data = {k: getattr(profile, k, None) for k in PROFILE_FIELDS}
     data["subject_grades"] = profile.subject_grades or {}
-    data["core_subject_grades"] = getattr(profile, "core_subject_grades", None) or {}
     return data
 
 

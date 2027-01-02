@@ -10,25 +10,24 @@ Le modèle (245 Mo) est téléchargé au démarrage par Docker, sinon avec ``pyt
 from __future__ import annotations
 
 import logging
-import os
 import re
 import time
 from io import BytesIO
-from pathlib import Path
 from threading import Lock
 
 from .arabizi import has_arabic, has_derja_words, to_arabizi
+from .config import BASE_DIR, setting
 
 logger = logging.getLogger(__name__)
 
 MODEL_REPO = "TheBiggyBang/whisper-small-tunisian-derja-ct2"
 MODEL_REVISION = "4ea515fe3223e66f4a771b0c7059995e74eb5bfb"  # Version testée.
 MODEL_FILES = ["config.json", "model.bin", "preprocessor_config.json", "tokenizer.json", "vocabulary.json"]
-MODEL_PATH = Path(os.getenv("STT_MODEL_PATH", str(Path(__file__).resolve().parents[1] / "models" / "whisper-tn-ct2")))
+MODEL_PATH = BASE_DIR / setting("STT_MODEL_PATH")
 # Processeur par défaut : la carte graphique est déjà occupée par le modèle du chatbot.
-DEVICE = os.getenv("STT_DEVICE", "cpu")
-COMPUTE_TYPE = os.getenv("STT_COMPUTE_TYPE", "int8")
-CPU_THREADS = int(os.getenv("STT_CPU_THREADS", "4"))
+DEVICE = setting("STT_DEVICE")
+COMPUTE_TYPE = setting("STT_COMPUTE_TYPE")
+CPU_THREADS = int(setting("STT_CPU_THREADS"))
 
 SAMPLE_RATE = 16_000
 MAX_AUDIO_BYTES = 3 * 1024 * 1024

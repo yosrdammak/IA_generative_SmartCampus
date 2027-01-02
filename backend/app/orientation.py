@@ -21,11 +21,11 @@ from .orientation_rules import (
     rank_programs_for,
     ranked_specialties,
     read_exclusions,
-    study_level,
     target_specialty,
     target_tracks,
 )
 from .services import BAC_SECTIONS, SUBJECTS, normalize, preferred_city
+from .studies import academic_results, studies_summary, study_level
 
 
 ORIENTATION_REQUEST = re.compile(
@@ -242,6 +242,7 @@ def _headline(profile, level: int, english: bool, single: bool = False) -> str:
     facts = []
     if level:
         facts.append(f"bac+{level}")
+        facts += studies_summary(profile, english)
     else:
         if profile.bac_section:
             section = BAC_SECTIONS.get(profile.bac_section, profile.bac_section)
@@ -258,7 +259,7 @@ def _headline(profile, level: int, english: bool, single: bool = False) -> str:
 
 def grades_notice(saved, known, language: str) -> str:
     """Notes écrites dans le chat quand elles diffèrent du profil enregistré."""
-    if saved is None:
+    if saved is None or academic_results(known).studies:
         return ""
     before = {**(saved.subject_grades or {}), "": saved.bac_average}
     changed = {
@@ -474,6 +475,10 @@ def orientation_decision(result: dict, language: str, target: str = "") -> dict:
             "Complete your academic information to refine these suggestions." if english
             else f"Pour affiner, précisez : {', '.join(result['missing_profile_fields'])}."
         )
+    summary = ", ".join(studies_summary(result["profile"], english))
+    summary = f"{'Taken into account' if english else 'Pris en compte'} : {summary}." if summary else ""
+    if summary and targets:
+        lines.append(summary)
     lines.append(DISCLAIMER[english])
     # « Possible » n'est proposé à l'agent que si les intérêts y correspondent, ou à défaut.
     preferred = [
@@ -496,9 +501,9 @@ def orientation_decision(result: dict, language: str, target: str = "") -> dict:
         "single": single,
         "exclusions": exclusions,
         # Le code ajoute la liste complète : l'agent n'explique que son choix.
-        "details": "\n".join([
+        "details": "\n\n".join(filter(None, (summary, "\n".join([
             "Programs open to you:" if english else "Formations possibles pour vous :", *program_lines,
-        ]) if len(program_lines) > 1 and not refused_target else "",
+        ]) if len(program_lines) > 1 and not refused_target else ""))),
     }
 
 

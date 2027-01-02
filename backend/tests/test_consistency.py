@@ -97,8 +97,8 @@ def test_control_rejects_eligibility_and_hidden_unrelated_grade(nurse):  # noqa:
 
 
 def test_model_only_receives_the_grades_of_the_proposed_programs(nurse):  # noqa: F811
-    assert "notes" not in profile_facts(nurse, tracks={"business"})
-    assert len(profile_facts(nurse, tracks={"licence_info"})["notes"]) == 1
+    assert "notes_bac" not in profile_facts(nurse, tracks={"business"})
+    assert len(profile_facts(nurse, tracks={"licence_info"})["notes_bac"]) == 1
 
 
 # ── Langue ──────────────────────────────────────────────────────────────────

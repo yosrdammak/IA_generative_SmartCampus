@@ -300,3 +300,32 @@ def test_factual_follow_up_is_rewritten_before_routing_without_profile_in_prompt
     assert "Quels sont les frais de l'ISB ?" in prompts[1]
     assert state["personalized"] is False
     assert "Budget privé de test" not in prompts[2]
+
+
+def test_model_name_comes_only_from_the_environment(monkeypatch):
+    import importlib
+    from app import agentic_rag, config
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *args, **kwargs: False)
+    monkeypatch.setenv("OLLAMA_MODEL", " mon-modele:1b ")
+    assert importlib.reload(config).LLM_MODEL == "mon-modele:1b"
+    monkeypatch.delenv("OLLAMA_MODEL")
+    assert importlib.reload(config).LLM_MODEL == ""
+    monkeypatch.setattr(agentic_rag, "LLM_MODEL", "")
+    with pytest.raises(RuntimeError, match="OLLAMA_MODEL"):
+        agentic_rag.AgenticRAG.check_models()
+
+
+def test_settings_have_no_value_in_the_code(monkeypatch):
+    from pathlib import Path
+    from app import config
+    sources = Path(config.__file__).parent.glob("*.py")
+    assert [path.name for path in sources if "os.getenv(" in path.read_text(encoding="utf-8")] == ["config.py"]
+    assert Path(config.__file__).read_text(encoding="utf-8").count("os.getenv(") == 1
+    # Jamais de comptes de démonstration sans demande explicite.
+    assert config.SHARED_VALUES["SEED_DEMO"] == "false"
+    monkeypatch.delenv("RAG_K_SEARCH", raising=False)
+    assert config.setting("RAG_K_SEARCH") == config.SHARED_VALUES["RAG_K_SEARCH"]
+    monkeypatch.setenv("RAG_K_SEARCH", "3")
+    assert config.setting("RAG_K_SEARCH") == "3"
+    with pytest.raises(RuntimeError, match="RAG_INCONNU"):
+        config.setting("RAG_INCONNU")

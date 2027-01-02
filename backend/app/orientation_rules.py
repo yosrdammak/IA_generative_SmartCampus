@@ -1,4 +1,4 @@
-"""Règles d'orientation : niveau d'études, notes et type de formation.
+"""Règles d'orientation : notes et type de formation (parcours du candidat : ``studies``).
 
 Ces règles sont appliquées par le code, jamais laissées au LLM :
 - après le bac, seul le 1er cycle est proposé (prépa, licences, architecture) ;
@@ -9,11 +9,11 @@ Pour ajuster l'orientation, modifier les seuils et ``TRACKS`` ci-dessous.
 """
 
 import re
-from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import NamedTuple, Optional
 
 from .services import BAC_SECTIONS, compatibility, normalize
+from .studies import academic_results, engineering_admission, score_average, studies_field, study_level
 
 PASS_GRADE = 10
 GOOD_GRADE = 13
@@ -132,34 +132,6 @@ class Verdict(NamedTuple):
         return [reason[english] for reason in self.reasons]
 
 
-# ── Niveau d'études ─────────────────────────────────────────────────────────
-
-def study_level(profile) -> Optional[int]:
-    """Années validées après le bac (0 = bachelier), ``None`` si non précisé."""
-    text = normalize(getattr(profile, "academic_level", None) or "")
-    first_year = re.search(r"\b(?:1|1ere|1re|premiere)\b", text)
-    second_year = re.search(r"\b(?:2|2eme|2e|deuxieme)\b", text)
-    level = None
-    if match := re.search(r"\bbac\s*\+\s*(\d)", text):
-        level = int(match[1])
-    elif re.search(r"\b(?:master\w*|mastere|mba|ingenieur\w*|doctorat)\b", text):
-        level = 4 if first_year else 5
-    elif match := re.search(r"\bl([123])\b", text):
-        # L1 et L2 sont en cours de licence : pas encore d'accès au 2e cycle.
-        level = {"1": 0, "2": 1, "3": 3}[match[1]]
-    elif re.search(r"\b(?:licence|license|bachelor)\b", text):
-        level = 0 if first_year else 1 if second_year else 3
-    elif re.search(r"\b(?:prepa\w*|bts|dut)\b", text):
-        level = 1 if first_year else 2
-    elif re.search(r"\b(?:bac\w*|terminale|lycee\w*|high school)\b", text):
-        level = 0
-    bac_year = getattr(profile, "bac_year", None)
-    if level is not None and bac_year:
-        # Un bac récent est incompatible avec plusieurs années déjà validées.
-        level = min(level, max(0, datetime.now(timezone.utc).year - bac_year))
-    return level
-
-
 # ── Type de formation ───────────────────────────────────────────────────────
 
 def _program_text(program) -> str:
@@ -254,6 +226,12 @@ def evaluate_track(track_key: str, profile, check_sections: bool = True) -> Verd
             f"baccalaureate average {average:g}/20, below {PASS_GRADE}",
         ),))
 
+    if level >= 2:
+        return Verdict("possible", ((
+            "vous avez déjà un parcours après le bac : vos notes par matière du bac ne sont pas prises en compte",
+            "you already studied after the baccalaureate: your subject grades are not taken into account",
+        ),))
+
     if track_key == "business":
         return _evaluate_business(average, section)
 
@@ -303,8 +281,8 @@ def assess_program(program, profile) -> dict:
     level = study_level(profile) or 0
     track_key = program_track(program, level)
     track = TRACKS[track_key]
-    keywords = track.keywords
-    if track_key == "engineering" and (specialty := program_specialty(program)):
+    keywords, specialty = track.keywords, program_specialty(program)
+    if track_key == "engineering" and specialty:
         keywords = SPECIALTIES[specialty][1]
     # Les filières créées par l'administration n'ont ni critères ni description.
     view = SimpleNamespace(
@@ -320,8 +298,22 @@ def assess_program(program, profile) -> dict:
         city=program.city,
         learning_style=program.learning_style,
     )
-    match = compatibility(view, profile)
     verdict = evaluate_track(track_key, profile, check_sections=not program.accepted_bac_sections)
+    after_bac = bool(academic_results(profile).studies)
+    admission = engineering_admission(specialty, profile) if track_key == "engineering" else None
+    if admission:
+        verdict = Verdict("recommended" if admission.accepted else "possible", (*verdict.reasons, admission.reason))
+    if after_bac:
+        # Les notes par matière du bac ne jugent pas une prépa ou une licence.
+        view.key_subjects = []
+        profile = SimpleNamespace(**{field: getattr(profile, field, None) for field in PROFILE_FIELDS})
+        profile.subject_grades = {}
+    match = compatibility(view, profile)
+    if after_bac:
+        # Le seuil du catalogue juge la moyenne du bac ; le score, celle du parcours.
+        profile.bac_average = score_average(profile)
+        scored = compatibility(view, profile)
+        match |= {"score": scored["score"], "breakdown": scored["breakdown"]}
     if verdict.status == "not_recommended":
         match["ineligibility_reasons"] = [
             *(reason[0].upper() + reason[1:] for reason in verdict.text()),
@@ -331,6 +323,7 @@ def assess_program(program, profile) -> dict:
     return {
         **match,
         "track": track_key,
+        "follows_studies": bool(admission and admission.continues),
         "label": program_label(program, track_key),
         "recommendation": verdict.status if match["eligible"] else "not_recommended",
         "rule_reasons": verdict.text(),
@@ -353,7 +346,7 @@ def ranked_specialties(program, track: str, profile, exclusions=None) -> list[tu
 
 
 def rank_programs_for(programs, profile) -> list[tuple]:
-    """Admissibles d'abord, puis cycle adapté au niveau, puis score et règles."""
+    """Admissibles d'abord, puis cycle adapté au niveau, suite du parcours, score et règles."""
     level = study_level(profile) or 0
 
     def key(item):
@@ -363,6 +356,7 @@ def rank_programs_for(programs, profile) -> list[tuple]:
         return (
             not match["eligible"],
             level >= 2 and not second_cycle,
+            not match["follows_studies"],
             -(match["score"] + bonus),
             program.id,
         )
@@ -375,6 +369,10 @@ def rank_programs_for(programs, profile) -> list[tuple]:
 PROFILE_FIELDS = (
     "academic_level", "interests", "goals", "preferred_language", "bac_section", "bac_year",
     "bac_average", "subject_grades", "max_budget", "study_duration", "city", "learning_style",
+    "degree_name", "institution", "degree_year", "degree_average",
+    "degree_average_1", "degree_rank_1", "degree_average_2", "degree_rank_2", "degree_average_3", "degree_rank_3",
+    "prepa_track", "concours_year", "concours_average", "concours_rank",
+    "master_name", "master_institution", "master_year", "master_average", "master_subject_grades",
 )
 _GRADE = r"(?<![\d.,+])(\d{1,2}(?:[.,]\d{1,2})?)(?![\d])\s*(?:/\s*20)?"
 _SUBJECT_PATTERNS = {
@@ -420,7 +418,7 @@ def profile_from_text(texts: list[str], profile=None) -> tuple[SimpleNamespace, 
     """
     values = {field: getattr(profile, field, None) for field in PROFILE_FIELDS}
     grades = dict(values["subject_grades"] or {})
-    remaining = ""
+    remaining, studies_average = "", None
     for text in texts:
         remaining = re.sub(r"[’`]", "'", normalize(text))
         # « pas 15 mais 9 » : la note corrigée ne compte plus.
@@ -451,7 +449,11 @@ def profile_from_text(texts: list[str], profile=None) -> tuple[SimpleNamespace, 
             rf"{_GRADE}\s*(?:de|comme)\s+moyenne(?: generale)?",
         ):
             if (found := take(pattern)) and (grade := _to_grade(found[1])) is not None:
-                values["bac_average"] = grade
+                # « une licence avec 14 de moyenne » : cette moyenne n'est pas celle du bac.
+                if "bac" not in found[0] and studies_field(SimpleNamespace(**values)):
+                    studies_average = grade
+                else:
+                    values["bac_average"] = grade
                 break
         # « 15 en maths » avant « maths : 15 » pour ne pas décaler les notes.
         for template in (
@@ -466,6 +468,8 @@ def profile_from_text(texts: list[str], profile=None) -> tuple[SimpleNamespace, 
                             grades.pop(other, None)
                     grades[subject] = grade
     values["subject_grades"] = grades
+    if studies_average is not None and (field := studies_field(SimpleNamespace(**values))):
+        values[field] = studies_average
     return SimpleNamespace(**values), remaining
 
 

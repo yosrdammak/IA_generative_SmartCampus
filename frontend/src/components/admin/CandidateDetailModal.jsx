@@ -104,7 +104,6 @@ export default function CandidateDetailModal({ application, onClose }) {
   const candidate = detail?.candidate || {}
   const profile = detail?.profile || null
   const subjectGrades = Object.entries(profile?.subject_grades || {})
-  const coreSubjectGrades = Object.entries(profile?.core_subject_grades || {})
   const isDegreeProfile = ['Licence', 'Master'].includes(profile?.academic_level)
   const isPrepaProfile = profile?.academic_level === 'Cycle préparatoire'
   const fmtGrade = value => (value !== null && value !== undefined && value !== '' ? `${value}/20` : null)
@@ -174,7 +173,11 @@ export default function CandidateDetailModal({ application, onClose }) {
                         { label: 'Diplôme', value: profile.degree_name },
                         { label: 'Faculté / Université / École', value: profile.institution },
                         { label: 'Année d’obtention', value: profile.degree_year },
-                        { label: 'Moyenne du diplôme', value: fmtGrade(profile.degree_average) },
+                        { label: 'Moyenne de la licence', value: fmtGrade(profile.degree_average) },
+                        ...['1re année', '2e année', '3e année'].flatMap((year, index) => [
+                          { label: `Moyenne ${year}`, value: fmtGrade(profile[`degree_average_${index + 1}`]) },
+                          { label: `Rang ${year}`, value: profile[`degree_rank_${index + 1}`] },
+                        ]),
                       ] : []),
                       ...(isPrepaProfile ? [
                         { label: 'Filière de prépa', value: profile.prepa_track },
@@ -187,16 +190,6 @@ export default function CandidateDetailModal({ application, onClose }) {
                       { label: 'Objectifs', value: profile.goals },
                     ]}
                   />
-                  {coreSubjectGrades.length > 0 && (
-                    <div>
-                      <small>Matières de base</small>
-                      <ul className="admin-detail-score-list">
-                        {coreSubjectGrades.map(([subject, grade]) => (
-                          <li key={subject}>{subject} : {grade}/20</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
                   {subjectGrades.length > 0 && (
                     <div>
                       <small>Notes par matière</small>

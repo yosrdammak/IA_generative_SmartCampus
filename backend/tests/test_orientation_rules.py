@@ -10,7 +10,8 @@ from app import main
 from app.database import Base
 from app.models import Filiere, Program
 from app.orientation import answer_orientation_request, consult_published_programs, decide_orientation, is_orientation_advice
-from app.orientation_rules import evaluate_track, profile_from_text, study_level, target_tracks
+from app.orientation_rules import evaluate_track, profile_from_text, target_tracks
+from app.studies import study_level
 from app.programs_sync import sync_filiere_programs
 from app.services import normalize
 

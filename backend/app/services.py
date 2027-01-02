@@ -2,11 +2,12 @@
 
 import json
 import logging
-import os
 import re
 import unicodedata
 
 import httpx
+
+from .config import LLM_MODEL, OLLAMA_URL, setting
 
 logger = logging.getLogger(__name__)
 STOPWORDS = set(
@@ -328,7 +329,7 @@ def catalogue_reply(message, programs, profile):
 
 def chat_reply(message, history, programs, profile):
     """No external service needed by default. LLM is explicitly opt-in."""
-    provider = os.getenv("CHAT_PROVIDER", "catalogue")
+    provider = setting("CHAT_PROVIDER")
     fallback = catalogue_reply(message, programs, profile)
     if provider != "ollama":
         return fallback, "catalogue"
@@ -408,12 +409,11 @@ def chat_reply(message, history, programs, profile):
     messages += [{"role": m.sender, "content": m.text} for m in history[-10:]]
     messages.append({"role": "user", "content": message})
     try:
-        with httpx.Client(timeout=float(os.getenv("OLLAMA_TIMEOUT", "60"))) as client:
+        with httpx.Client(timeout=float(setting("OLLAMA_TIMEOUT"))) as client:
             response = client.post(
-                os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
-                + "/api/chat",
+                OLLAMA_URL + "/api/chat",
                 json={
-                    "model": os.getenv("OLLAMA_MODEL", "llama3.2:3b"),
+                    "model": LLM_MODEL,
                     "stream": False,
                     "messages": messages,
                     "options": {"temperature": 0.2, "num_predict": 220},

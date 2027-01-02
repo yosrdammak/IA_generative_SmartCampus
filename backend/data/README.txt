@@ -15,5 +15,5 @@ régénérez le PDF correspondant avec le converter avant de recharger l'index.
 Les fichiers texte ne sont pas indexés directement.
 
 Le dossier peut être configuré avec RAG_DATA_DIR. Ollama doit être accessible
-via OLLAMA_URL et disposer des modèles définis par RAG_LLM_MODEL et
+via OLLAMA_URL et disposer des modèles définis par OLLAMA_MODEL et
 RAG_EMBED_MODEL.
